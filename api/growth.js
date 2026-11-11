@@ -7,6 +7,7 @@ import { protectProfiles, signaturesOverview } from '../server/profile-store.js'
 import { emailConfigured, letterOverview, saveLetterEdit, sendMissed, sendNow, sendTest } from '../server/email-store.js';
 import { EDITION_NAMES } from '../server/weekly-letter.js';
 import { creativesOverview, setFeatured, slumBookOverview } from '../server/community-store.js';
+import { acceptCreative, savedTemplate, setApplicationStatus } from '../server/acceptance.js';
 import { PRODUCTS } from '../src/data/products.js';
 
 const docId = value => { if (!/^[a-zA-Z0-9_-]{1,128}$/.test(value || '')) throw new HttpError(400, 'Invalid record.'); return value; };
@@ -29,7 +30,7 @@ export default async function handler(req, res) {
         db.collection('_growth_campaigns').orderBy('updatedAt', 'desc').limit(40).get(),
         getAuth().listUsers(1000),
         letterOverview(db, getAuth()),
-        creativesOverview(db),
+        creativesOverview(db).then(async creatives => ({ ...creatives, template: await savedTemplate(db) })),
         slumBookOverview(db),
         signaturesOverview(db),
       ]);
@@ -68,6 +69,10 @@ export default async function handler(req, res) {
       return res.status(200).json(await sendNow(db, getAuth(), PRODUCTS, editionIndex(input.edition)));
     } else if (input.action === 'letter_send_missed') {
       return res.status(200).json(await sendMissed(db, getAuth(), PRODUCTS, docId(input.id)));
+    } else if (input.action === 'creative_accept') {
+      await acceptCreative(db, docId(input.id), input, owner);
+    } else if (input.action === 'creative_status') {
+      await setApplicationStatus(db, docId(input.id), input.status);
     } else if (input.action === 'feature_creative') {
       await setFeatured(db, docId(input.id), input.approved === true);
     } else if (input.action === 'protect_profiles') {
