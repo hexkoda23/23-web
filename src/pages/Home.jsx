@@ -8,8 +8,8 @@ import ScanFilm from '../components/ScanFilm';
 import * as QRCode from 'qrcode';
 import { SAMPLE_PROFILE } from '../../server/profile-model';
 
-const arrivals = ['top-raglan-green', 'top-terrain-blue', 'top-xxiii-black', 'top-35'].map(id => PRODUCTS.find(p => p.id === id)).filter(Boolean);
-const unreleased = ['acc-5', 'top-29', 'top-6', 'top-8'].map(id => PRODUCTS.find(p => p.id === id)).filter(Boolean);
+const arrivals = ['top-raglan-green', 'top-xxiii-black', 'top-21', 'top-30'].map(id => PRODUCTS.find(p => p.id === id)).filter(Boolean);
+const unreleased = ['acc-5', 'top-29', 'gym-1', 'top-8'].map(id => PRODUCTS.find(p => p.id === id)).filter(Boolean);
 const bestsellers = PRODUCTS.filter(p => p.inStock && !p.hidden && !p.collectionName).slice(2, 8);
 const pillars = [[Shirt, 'Stitched identity', 'Your barcode is woven into the garment itself. One code, one owner — no two pieces alike.'], [ScanLine, 'Scan to meet me', "Any phone camera reads the code. Strangers don't see a label — they meet the real you."], [Fingerprint, 'Your world, always', 'Your name, your art, your socials, your story. Update your digital profile as your world changes.']];
 function Collection({ label, title, products, to }) {
