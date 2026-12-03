@@ -38,8 +38,6 @@ const GARMENT_TYPE_BY_ID = {
   'top-24': 'top', // Scholar cardigan
 
   // Trousers / joggers / denim bottoms
-  'top-23': 'trousers', // Ivory tailored trousers
-  'top-22': 'trousers', // Forest tailored trousers
   'top-21': 'trousers', // Midnight tailored trousers
   'gym-1': 'trousers', // Sprinter joggers
   'bottom-10': 'trousers', // Weekender denim set (shorts)

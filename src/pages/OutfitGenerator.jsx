@@ -29,7 +29,7 @@ export default function OutfitGenerator() {
 
     // Explicit overrides
     if (id === 'top-xxiii-coll' || id === 'top-xxiii-black') return 'tops'; // Ensure Dualité Collective and Noir are tops
-    if (id === 'top-23' || id === 'top-22' || id === 'top-21') return 'bottoms'; // Force Crème Paradox, Verdant Frequency, and Noir Séraphique to be bottoms
+    if (id === 'top-21') return 'bottoms'; // Force The Midnight tailored trousers to be bottoms
 
     // Bottoms: check for specific IDs, names or image keywords
     if (

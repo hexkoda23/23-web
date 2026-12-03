@@ -18,7 +18,6 @@ const CATEGORIES = [
 ];
 
 const REPRESENTATIVE_BY_GROUP = {
-  '23x-color': 'top-21',
   '23x-gym': 'gym-1',
   '23x-twentythree': 'top-xxiii-coll',
   '23x-xxiii': 'top-20',
