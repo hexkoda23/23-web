@@ -1,50 +1,34 @@
 import { useEffect, useRef, useState } from 'react';
 import { Play, Pause } from 'lucide-react';
 
-// Small background-music toggle that lives in the header.
-// The track loops continuously. Browsers refuse to autoplay *audible* sound
-// until the visitor interacts with the page, so we:
-//   1. start the track the moment the page loads — muted (always allowed),
-//   2. un-mute on the first click/tap anywhere on the page (no header click needed),
-//   3. if the browser already permits audible autoplay (return visit / installed
-//      PWA / relaxed policy) we start with sound straight away.
-// The header icon always lets the visitor pause or resume.
+// Background-music button in the header.
+// The track loops. Browsers block audible autoplay until the visitor interacts,
+// so the track starts muted (always allowed) and is un-muted on the first tap
+// or key press anywhere — the welcome screen's tap counts. The button shows a
+// pause icon and moving bars while sound is on, a play icon when it is off.
 export default function MusicPlayer({ className = '' }) {
   const audioRef = useRef(null);
   const [playing, setPlaying] = useState(false);
+  const [muted, setMuted] = useState(true);
   const userPaused = useRef(false);
 
-  // Attempt to auto-start immediately on load.
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
-
-    // Try with sound first.
     audio.muted = false;
-    audio.play()
-      .then(() => setPlaying(true))
-      .catch(() => {
-        // Audible autoplay blocked by the browser — fall back to muted so the
-        // track is already "playing" the instant the visitor enters.
-        audio.muted = true;
-        audio.play()
-          .then(() => setPlaying(true))
-          .catch(() => { /* still blocked — wait for first interaction */ });
-      });
+    audio.play().catch(() => {
+      audio.muted = true;
+      audio.play().catch(() => { /* still blocked — wait for first interaction */ });
+    });
   }, []);
 
-  // Un-mute on the first interaction anywhere on the page (header button excluded).
   useEffect(() => {
-    const unmute = (e) => {
-      if (e.target?.closest && e.target.closest('[data-music-toggle]')) return;
+    const unmute = e => {
+      if (e.target?.closest?.('[data-music-toggle]')) return;
       const audio = audioRef.current;
       if (!audio || userPaused.current) return;
-      if (audio.muted) {
-        audio.muted = false;
-        audio.play()
-          .then(() => setPlaying(true))
-          .catch(() => {});
-      }
+      audio.muted = false;
+      if (audio.paused) audio.play().catch(() => {});
     };
     window.addEventListener('pointerdown', unmute, { once: true });
     window.addEventListener('keydown', unmute, { once: true });
@@ -54,46 +38,46 @@ export default function MusicPlayer({ className = '' }) {
     };
   }, []);
 
+  const on = playing && !muted;
   const toggle = () => {
     const audio = audioRef.current;
     if (!audio) return;
-    if (playing) {
+    if (on) {
       userPaused.current = true;
       audio.pause();
-      setPlaying(false);
     } else {
       userPaused.current = false;
       audio.muted = false;
-      audio.play()
-        .then(() => setPlaying(true))
-        .catch(() => {});
+      audio.play().catch(() => {});
     }
   };
 
   return (
     <>
-      {/* hidden looping audio element */}
       <audio
         ref={audioRef}
         src="/music/from-23.mp3"
         loop
         autoPlay
         preload="auto"
-        onPlay={() => setPlaying(true)}
+        onPlay={e => { setPlaying(true); setMuted(e.currentTarget.muted); }}
         onPause={() => setPlaying(false)}
+        onPlaying={e => setMuted(e.currentTarget.muted)}
+        onVolumeChange={e => setMuted(e.currentTarget.muted)}
         className="hidden"
       />
-
       <button
         type="button"
         data-music-toggle
         onClick={toggle}
-        aria-label={playing ? 'Pause music' : 'Play music'}
-        title={playing ? 'Pause music' : 'Play music'}
-        className={`relative transition-colors hover:text-[var(--accent)] ${className}`}
-        style={{ lineHeight: 0 }}
+        aria-label={on ? 'Pause music' : 'Play music'}
+        aria-pressed={on}
+        title={on ? 'Pause music' : 'Play music'}
+        className={`sound ${on ? 'is-on' : ''} ${className}`}
       >
-        {playing ? <Pause size={16} /> : <Play size={16} />}
+        <span className="sound-icon">{on ? <Pause size={13} strokeWidth={2} fill="currentColor" /> : <Play size={13} strokeWidth={2} fill="currentColor" />}</span>
+        <span className="sound-eq" aria-hidden="true"><i /><i /><i /><i /></span>
+        <span className="sound-label">{on ? 'Sound on' : 'Sound off'}</span>
       </button>
     </>
   );

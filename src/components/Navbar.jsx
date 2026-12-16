@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ShoppingBag, Menu, X, User, Search, ArrowUpRight } from 'lucide-react';
+import { ShoppingBag, X, User, Search, ArrowUpRight } from 'lucide-react';
 import { useCart } from '../contexts/CartContext';
 import { useAuth } from '../contexts/AuthContext';
 import BrandLogo from './BrandLogo';
@@ -20,12 +20,22 @@ export default function Navbar() {
   const location = useLocation();
   const menuRef = useRef(null);
   const triggerRef = useRef(null);
+  const progressRef = useRef(null);
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 60);
+    let frame = 0;
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 60);
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        progressRef.current?.style.setProperty('--progress', max > 0 ? Math.min(1, window.scrollY / max) : 0);
+      });
+    };
     handleScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+    window.addEventListener('resize', handleScroll);
+    return () => { cancelAnimationFrame(frame); window.removeEventListener('scroll', handleScroll); window.removeEventListener('resize', handleScroll); };
+  }, [location.pathname]);
   useEffect(() => {
     if (!menuOpen && !searchOpen) return;
     const previous = document.body.style.overflow;
@@ -50,9 +60,10 @@ export default function Navbar() {
     <header className={`hdr ${scrolled ? 'is-scrolled' : ''}`}>
       <div className="hdr-ticker"><div className="hdr-ticker-track">{[0, 1].map(copy => <div key={copy} className="hdr-ticker-run" aria-hidden={copy === 1 || undefined}>{ticker.map(([text, to]) => to ? <Link key={text} to={to} tabIndex={copy ? -1 : undefined}>{text}</Link> : <span key={text}>{text}</span>)}</div>)}</div></div>
       <div className="hdr-bar">
-        <div className="hdr-start"><button ref={triggerRef} className="hdr-menu" onClick={() => setMenuOpen(true)} aria-label="Open menu" aria-expanded={menuOpen}><Menu size={18} strokeWidth={1.6} /><span>Menu</span></button><nav className="hdr-links" aria-label="Main navigation">{links.slice(0, 4).map(([label, to]) => <Link key={to} to={to} aria-current={`${location.pathname}${location.search}` === to ? 'page' : undefined}>{label}</Link>)}</nav></div>
+        <div className="hdr-start"><button ref={triggerRef} className="hdr-menu" onClick={() => setMenuOpen(true)} aria-label="Open menu" aria-expanded={menuOpen}><span className="hdr-burger" aria-hidden="true"><i /><i /><i /></span><span>Menu</span></button><MusicPlayer className="hdr-sound" /><nav className="hdr-links" aria-label="Main navigation">{links.slice(0, 4).map(([label, to]) => <Link key={to} to={to} aria-current={`${location.pathname}${location.search}` === to ? 'page' : undefined}>{label}</Link>)}</nav></div>
         <Link to="/" aria-label="Twenty3 home" className="hdr-logo"><BrandLogo /></Link>
-        <div className="hdr-actions"><MusicPlayer className="header-music" /><Link to="/ai-studio" className="hdr-pill">23 AI Studio</Link><button onClick={() => setSearchOpen(true)} aria-label="Search products"><Search size={18} strokeWidth={1.6} /></button><Link to={currentUser ? '/account' : '/login'} className="hdr-account" aria-label={currentUser ? 'My account' : 'Sign in'}><User size={18} strokeWidth={1.6} /></Link><button onClick={toggleCart} aria-label={`Shopping bag, ${getCartCount()} items`} className="bag-action"><ShoppingBag size={18} strokeWidth={1.6} />{getCartCount() > 0 && <span className="bag-count">{getCartCount()}</span>}</button></div>
+        <div className="hdr-actions"><Link to="/ai-studio" className="hdr-pill">23 AI Studio</Link><button onClick={() => setSearchOpen(true)} aria-label="Search products"><Search size={18} strokeWidth={1.6} /></button><Link to={currentUser ? '/account' : '/login'} className="hdr-account" aria-label={currentUser ? 'My account' : 'Sign in'}><User size={18} strokeWidth={1.6} /></Link><button onClick={toggleCart} aria-label={`Shopping bag, ${getCartCount()} items`} className="bag-action"><ShoppingBag size={18} strokeWidth={1.6} />{getCartCount() > 0 && <span key={getCartCount()} className="bag-count">{getCartCount()}</span>}</button></div>
+        <span ref={progressRef} className="hdr-progress" aria-hidden="true" />
       </div>
     </header>
     {menuOpen && <div className="menu-overlay" onClick={closeMenu}><section ref={menuRef} className="house-menu" role="dialog" aria-modal="true" aria-label="Explore Twenty3" onClick={e => e.stopPropagation()}><div className="menu-top"><span className="eyebrow">Explore Twenty3</span><button onClick={closeMenu} aria-label="Close menu"><X size={24} strokeWidth={1.2} /></button></div><nav aria-label="Collection navigation">{links.map(([label, to]) => <Link key={to} to={to} onClick={closeMenu}>{label}<ArrowUpRight size={18} strokeWidth={1} /></Link>)}</nav><div className="menu-services">{services.map(([label, to]) => <Link key={to} to={to} onClick={closeMenu}>{label}</Link>)}</div><p className="menu-note">Luxury. Identity. Exclusivity.<br />Lagos, Nigeria.</p></section></div>}

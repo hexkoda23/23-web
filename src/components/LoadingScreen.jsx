@@ -1,100 +1,101 @@
-import { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useEffect, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
+
+// "Welcome to TWENTY3" — the screen every visit opens on. The letters rise,
+// a gold line counts to 100, then the two halves part to reveal the page.
+// A tap or key press skips it (and, being the first interaction, turns the
+// header music's sound on).
+const LETTERS = 'TWENTY3'.split('');
+const HOLD = 2300;   // ms before it opens on its own
+const OPEN = 900;    // ms the halves take to part
+const ease = [0.16, 1, 0.3, 1];
+const curtain = [0.85, 0, 0.15, 1];
 
 export default function LoadingScreen({ onComplete }) {
-    const [phase, setPhase] = useState('loading'); // loading, splitting
+  const [leaving, setLeaving] = useState(false);
+  const [count, setCount] = useState(0);
+  const done = useRef(onComplete);
+  const started = useRef(0);
 
-    useEffect(() => {
-        // Prevent scrolling while loading
-        document.body.style.overflow = 'hidden';
+  useEffect(() => { done.current = onComplete; }, [onComplete]);
 
-        // Auto-skip logic if already visited this session
-        if (sessionStorage.getItem('f23-loaded')) {
-            document.body.style.overflow = 'auto';
-            onComplete();
-            return;
-        }
+  useEffect(() => {
+    started.current = performance.now();
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = previous; };
+  }, []);
 
-        sessionStorage.setItem('f23-loaded', 'true');
+  // The counter follows an ease-out curve so it slows near 100.
+  useEffect(() => {
+    let frame;
+    const tick = now => {
+      const t = Math.min(1, (now - started.current - 250) / (HOLD - 450));
+      setCount(Math.round(100 * (1 - (1 - Math.max(0, t)) ** 3)));
+      if (t < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
-        // Sequence
-        const t1 = setTimeout(() => setPhase('splitting'), 1800);
-        const t2 = setTimeout(() => {
-            document.body.style.overflow = 'auto';
-            onComplete();
-        }, 2600);
-
-        return () => {
-            clearTimeout(t1);
-            clearTimeout(t2);
-            document.body.style.overflow = 'auto';
-        };
-    }, [onComplete]);
-
-    // If already skipped, return nothing immediately
-    if (sessionStorage.getItem('f23-loaded') === 'true' && phase === 'loading') {
-        return null;
+  useEffect(() => {
+    if (!leaving) {
+      const t = setTimeout(() => setLeaving(true), HOLD);
+      return () => clearTimeout(t);
     }
+    const t = setTimeout(() => done.current(), OPEN);
+    return () => clearTimeout(t);
+  }, [leaving]);
 
-    return (
-        <div className="fixed inset-0 z-[100] pointer-events-none">
-            {/* Top Half Background */}
-            <motion.div
-                className="absolute top-0 left-0 w-full h-1/2 bg-[#0A0A0A]"
-                initial={{ y: 0 }}
-                animate={{ y: phase === 'splitting' ? '-100%' : 0 }}
-                transition={{ duration: 0.8, ease: [0.85, 0, 0.15, 1] }}
-            />
+  useEffect(() => {
+    const skip = () => { if (performance.now() - started.current > 500) setLeaving(true); };
+    window.addEventListener('keydown', skip);
+    return () => window.removeEventListener('keydown', skip);
+  }, []);
 
-            {/* Bottom Half Background */}
-            <motion.div
-                className="absolute bottom-0 left-0 w-full h-1/2 bg-[#0A0A0A]"
-                initial={{ y: 0 }}
-                animate={{ y: phase === 'splitting' ? '100%' : 0 }}
-                transition={{ duration: 0.8, ease: [0.85, 0, 0.15, 1] }}
-            />
+  const shown = leaving ? 100 : count;
 
-            {/* Content Layer (dissolves as it splits) */}
-            <motion.div
-                className="absolute inset-0 flex flex-col justify-center items-center"
-                initial={{ opacity: 1 }}
-                animate={{ opacity: phase === 'splitting' ? 0 : 1 }}
-                transition={{ duration: 0.3 }}
-            >
-                <div className="flex overflow-hidden items-start">
-                    {"TWENTY3".split("").map((letter, i) => (
-                        <motion.span
-                            key={i}
-                            className="text-white brand-wordmark"
-                            style={{ fontSize: 'clamp(2.2rem, 8vw, 5.5rem)', lineHeight: 1 }}
-                            initial={{ clipPath: 'inset(100% 0 0 0)' }}
-                            animate={{ clipPath: 'inset(0% 0 0 0)' }}
-                            transition={{ delay: 0.2 + i * 0.05, duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-                        >
-                            {letter}
-                        </motion.span>
-                    ))}
-                    <motion.span
-                        className="text-white brand-wordmark"
-                        style={{ fontSize: 'clamp(0.7rem, 2.4vw, 1.65rem)', lineHeight: 1, marginTop: '0.2em' }}
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ delay: 0.7, duration: 0.5 }}
-                    >
-                        TM
-                    </motion.span>
-                </div>
+  return (
+    <div
+      className={`welcome ${leaving ? 'is-leaving' : ''}`}
+      role="status"
+      aria-label="Welcome to Twenty3"
+      onPointerDown={() => { if (performance.now() - started.current > 500) setLeaving(true); }}
+    >
+      <motion.div className="welcome-half top" initial={{ y: 0 }} animate={{ y: leaving ? '-100%' : 0 }} transition={{ duration: OPEN / 1000, ease: curtain }} />
+      <motion.div className="welcome-half bottom" initial={{ y: 0 }} animate={{ y: leaving ? '100%' : 0 }} transition={{ duration: OPEN / 1000, ease: curtain }} />
 
-                {/* Progress Bar */}
-                <div className="fixed bottom-12 left-10 right-10 max-w-[300px] mx-auto h-px bg-white/10 overflow-hidden">
-                    <motion.div
-                        className="h-full bg-[var(--accent)]"
-                        initial={{ scaleX: 0, originX: 0 }}
-                        animate={{ scaleX: 1 }}
-                        transition={{ duration: 1.5, ease: "linear" }}
-                    />
-                </div>
-            </motion.div>
-        </div>
-    );
+      <motion.div
+        className="welcome-body"
+        animate={leaving ? { opacity: 0, y: -18, filter: 'blur(6px)' } : { opacity: 1, y: 0, filter: 'blur(0px)' }}
+        transition={{ duration: leaving ? 0.35 : 0.4 }}
+      >
+        <motion.p className="welcome-kicker" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15, duration: 0.8, ease }}>
+          Welcome to
+        </motion.p>
+        <h1 className="welcome-mark brand-wordmark" aria-hidden="true">
+          {LETTERS.map((letter, i) => (
+            <span key={i} className="welcome-letter">
+              <motion.span
+                className={letter === '3' ? 'welcome-three' : undefined}
+                initial={{ y: '110%', rotate: 6 }}
+                animate={{ y: '0%', rotate: 0 }}
+                transition={{ delay: 0.35 + i * 0.07, duration: 0.9, ease }}
+              >{letter}</motion.span>
+            </span>
+          ))}
+          <motion.span className="tm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1, duration: 0.5 }}>TM</motion.span>
+        </h1>
+        <motion.p className="welcome-tagline" initial={{ opacity: 0, letterSpacing: '0.6em' }} animate={{ opacity: 1, letterSpacing: '0.32em' }} transition={{ delay: 1.05, duration: 1.1, ease }}>
+          Wear your world
+        </motion.p>
+      </motion.div>
+
+      <motion.div className="welcome-foot" animate={{ opacity: leaving ? 0 : 1 }} transition={{ duration: 0.3 }}>
+        <div className="welcome-meta"><span>Lagos · Est. 2023</span><span className="welcome-count">{String(shown).padStart(3, '0')}</span></div>
+        <div className="welcome-line"><span style={{ transform: `scaleX(${shown / 100})` }} /></div>
+        <motion.p className="welcome-hint" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.2, duration: 0.6 }}>Tap to enter · sound on</motion.p>
+      </motion.div>
+    </div>
+  );
 }
