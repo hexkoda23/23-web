@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
 
 export default function ScanFilm() {
-  const [paused, setPaused] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [paused, setPaused] = useState(false);
   const film = useRef(null);
   // The film only downloads and plays while it is on screen, to respect mobile data.
   useEffect(() => {

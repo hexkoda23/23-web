@@ -23,6 +23,73 @@ const CURATED = [
 
 
 
+// Jelly: while you scroll, the photos stretch, lean and spread apart with the
+// speed of the scroll; when the page comes to rest they wobble like jelly.
+// Speed is measured per millisecond, so 60 Hz and 120 Hz phones feel the
+// same. A phone's momentum scroll slows down too gently to make a spring
+// overshoot by itself, so the spring is kicked when the scroll stops.
+function useJelly(ref) {
+  useEffect(() => {
+    const root = ref.current;
+    if (!root) return undefined;
+    let lastY = window.scrollY, lastT = performance.now(), pos = 0, vel = 0, peak = 0;
+    let moving = false, stillFor = 0, frame = 0, resting = true;
+    const measure = cards => {
+      const sy = window.scrollY;
+      cards.forEach(c => { const r = c.getBoundingClientRect(); c._mid = r.top + sy + r.height / 2 - (c._jy || 0); });
+    };
+    const tick = now => {
+      const dt = Math.max(1, Math.min(64, now - lastT)); lastT = now;
+      const k = dt / 16.7; // one 60 Hz frame
+      const y = window.scrollY;
+      const speed = Math.max(-60, Math.min(60, (y - lastY) / k));
+      lastY = y;
+      if (Math.abs(speed) > 0.5) { moving = true; stillFor = 0; peak = Math.max(peak, Math.abs(pos)); }
+      else if (moving && (stillFor += dt) > 80) {
+        vel -= Math.sign(pos || 1) * Math.min(peak, 40) * 0.6; // the jelly kick
+        moving = false; peak = 0;
+      }
+      const [stiff, damp] = moving ? [0.16, 0.8] : [0.12, 0.9];
+      vel = (vel + (speed - pos) * stiff * k) * damp ** k;
+      pos += vel * k;
+      const cards = root.querySelectorAll('.jelly');
+      if (!moving && Math.abs(pos) < 0.05 && Math.abs(vel) < 0.05) {
+        if (!resting) {
+          resting = true; pos = vel = 0;
+          root.style.setProperty('--jelly', '0'); root.style.setProperty('--jelly-abs', '0');
+          cards.forEach(c => { c._jy = 0; c.style.removeProperty('--jy'); });
+          measure(cards);
+        }
+      } else {
+        resting = false;
+        // Phones get a stronger jelly: the cards are small and the flicks short.
+        const amp = window.innerWidth < 700 ? 1.5 : 1;
+        const j = Math.max(-60, Math.min(60, pos * amp));
+        root.style.setProperty('--jelly', j.toFixed(3));
+        root.style.setProperty('--jelly-abs', Math.abs(j).toFixed(3));
+        const vh = window.innerHeight, centre = y + vh / 2;
+        cards.forEach(c => {
+          if (c._mid == null) measure([c]);
+          const d = (c._mid - centre) / vh; // about -0.5 at the top of the screen, 0.5 at the bottom
+          const jy = Math.abs(d) < 1.2 ? j * d * 0.9 : 0;
+          if (jy !== c._jy) { c._jy = jy; c.style.setProperty('--jy', `${jy.toFixed(2)}px`); }
+        });
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    const onResize = () => measure(root.querySelectorAll('.jelly'));
+    window.addEventListener('resize', onResize);
+    frame = requestAnimationFrame(tick);
+    return () => { cancelAnimationFrame(frame); window.removeEventListener('resize', onResize); };
+  }, [ref]);
+}
+
+// Each card sits in a jelly wrapper; neighbouring columns wobble a little
+// differently so the grid ripples rather than moving as one block.
+function Jelly({ index, className = '', children }) {
+  return <div className={`jelly ${className}`} style={{ '--k': (0.7 + (index % 4) * 0.22).toFixed(2) }}>{children}</div>;
+}
+
 function LookbookHero() {
   return <section className="lookbook-campaign"><img src="/lookbook/JF-24.JPG" alt="Twenty3 visual archive, the Lagos collection" fetchPriority="high" /><div className="campaign-shade" /><div className="campaign-caption"><p className="eyebrow">Visual archive · 2025 — 2026</p><h1>The lookbook</h1><p>An expression of Lagos. A world of your own.</p><div className="campaign-links"><Link className="house-button light" to="/shop">Discover the collection</Link></div></div></section>;
 }
@@ -65,10 +132,10 @@ function Lightbox({ images, currentIndex, onClose, onNext, onPrev }) {
         <motion.img
           key={currentIndex}
           src={images[currentIndex]}
-          initial={{ opacity: 0, scale: 0.96 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.96 }}
-          transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+          initial={{ opacity: 0, scaleX: 0.7, scaleY: 0.7 }}
+          animate={{ opacity: 1, scaleX: [0.7, 1.12, 0.93, 1.04, 0.99, 1], scaleY: [0.7, 0.9, 1.08, 0.97, 1.01, 1] }}
+          exit={{ opacity: 0, scaleX: 0.9, scaleY: 0.9 }}
+          transition={{ duration: 0.85, ease: 'easeOut', opacity: { duration: 0.25 } }}
           className="max-h-[85vh] max-w-[85vw] object-contain select-none"
           onClick={e => e.stopPropagation()}
         />
@@ -98,6 +165,8 @@ export default function Lookbook() {
   const [cinemaIndex, setCinemaIndex] = useState(0);
   const [direction, setDirection] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const gallery = useRef(null);
+  useJelly(gallery);
 
   // Filter logic
   const filteredImages = IMAGES.filter((img, idx) => {
@@ -138,7 +207,7 @@ export default function Lookbook() {
 
   return (
     <PageTransition>
-      <div className="w-full bg-[#0A0A0A] min-h-screen">
+      <div ref={gallery} className="w-full bg-[#0A0A0A] min-h-screen">
         <LookbookHero />
 
         {/* SECTION 2: Filter Bar */}
@@ -146,7 +215,7 @@ export default function Lookbook() {
           initial={{ opacity: 0, y: -20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          className="sticky top-[72px] z-30 bg-[#0A0A0A]/90 backdrop-blur-md border-b border-white/[0.06] py-4"
+          className="sticky top-[var(--header-height)] z-30 bg-[#0A0A0A]/90 backdrop-blur-md border-b border-white/[0.06] py-4"
         >
           <div className="max-w-[1400px] mx-auto px-6 lg:px-10 flex flex-col md:flex-row items-center justify-between gap-4">
             {/* Filter pills */}
@@ -206,8 +275,8 @@ export default function Lookbook() {
                 className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"
               >
                 {filteredImages.map((src, i) => (
+                  <Jelly key={src} index={i}>
                   <motion.div
-                    key={src}
                     initial={{
                       opacity: 0,
                       y: 70,
@@ -233,6 +302,7 @@ export default function Lookbook() {
                       Look {String(IMAGES.indexOf(src) + 1).padStart(2, '0')}
                     </div>
                   </motion.div>
+                  </Jelly>
                 ))}
               </motion.div>
             )}
@@ -247,8 +317,8 @@ export default function Lookbook() {
                 className="columns-1 sm:columns-2 lg:columns-3 gap-4 space-y-4"
               >
                 {filteredImages.map((src, i) => (
+                  <Jelly key={src} index={i} className="break-inside-avoid">
                   <motion.div
-                    key={src}
                     initial={{ opacity: 0, y: 50, rotate: i % 2 === 0 ? -2.5 : 2.5, scale: 0.95 }}
                     whileInView={{ opacity: 1, y: 0, rotate: 0, scale: 1 }}
                     viewport={{ once: true, margin: '-40px' }}
@@ -262,6 +332,7 @@ export default function Lookbook() {
                       Look {String(IMAGES.indexOf(src) + 1).padStart(2, '0')}
                     </div>
                   </motion.div>
+                  </Jelly>
                 ))}
               </motion.div>
             )}
@@ -397,8 +468,8 @@ export default function Lookbook() {
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {CURATED.map((item, i) => (
+                <Jelly key={item.src} index={i + 1}>
                 <motion.div
-                  key={i}
                   initial={{ opacity: 0, y: 60, rotate: i === 1 ? 0 : i === 0 ? -3 : 3 }}
                   whileInView={{ opacity: 1, y: 0, rotate: 0 }}
                   whileHover={{ y: -12, transition: { duration: 0.35 } }}
@@ -419,6 +490,7 @@ export default function Lookbook() {
                     <p className="text-white/50 text-sm font-light">{item.desc}</p>
                   </div>
                 </motion.div>
+                </Jelly>
               ))}
             </div>
           </div>

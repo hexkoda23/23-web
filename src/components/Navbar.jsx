@@ -8,6 +8,7 @@ import MusicPlayer from './MusicPlayer';
 import SearchModal from './SearchModal';
 
 const links = [['New arrivals', '/shop?category=new'], ['Collection', '/shop'], ['Lookbook', '/lookbook'], ['For creatives', '/creatives'], ['23 AI Studio', '/ai-studio'], ['Create a fit', '/outfit-generator'], ['The house', '/about']];
+const ticker = [['Your work, on your back. For creatives →', '/creatives'], ['Complimentary shipping on orders over ₦50,000'], ['Made in Lagos'], ['The 23 Raglan is here →', '/shop?category=new'], ['Every piece carries a code']];
 const services = [['Your creative profile', '/identity-forge'], ['My account', '/account'], ['Size guide', '/size-guide'], ['Client services', '/contact'], ['Questions & answers', '/faq']];
 
 export default function Navbar() {
@@ -46,14 +47,13 @@ export default function Navbar() {
   const closeMenu = () => { setMenuOpen(false); triggerRef.current?.focus(); };
   return <>
     <a href="#main-content" className="skip-link">Skip to content</a>
-    <header className={`house-header ${scrolled ? 'is-scrolled' : ''}`}>
-      <div className="house-announcement"><Link to="/creatives">Your work, on your back. For creatives →</Link><span>·</span><span>Complimentary shipping on orders over ₦50,000</span></div>
-      <div className="house-masthead">
-        <div className="header-start"><button ref={triggerRef} onClick={() => setMenuOpen(true)} aria-label="Open menu" aria-expanded={menuOpen}><Menu size={20} strokeWidth={1.4} /><span>Menu</span></button><MusicPlayer className="header-music" /><Link to="/contact" className="client-link">Client services</Link></div>
-        <Link to="/" aria-label="Twenty3 home" className="masthead-logo"><BrandLogo /></Link>
-        <div className="header-actions"><button onClick={() => setSearchOpen(true)} aria-label="Search products"><Search size={20} strokeWidth={1.4} /></button><Link to={currentUser ? '/account' : '/login'} aria-label={currentUser ? 'My account' : 'Sign in'}><User size={20} strokeWidth={1.4} /></Link><button onClick={toggleCart} aria-label={`Shopping bag, ${getCartCount()} items`} className="bag-action"><ShoppingBag size={20} strokeWidth={1.4} />{getCartCount() > 0 && <span className="bag-count">{getCartCount()}</span>}</button></div>
+    <header className={`hdr ${scrolled ? 'is-scrolled' : ''}`}>
+      <div className="hdr-ticker"><div className="hdr-ticker-track">{[0, 1].map(copy => <div key={copy} className="hdr-ticker-run" aria-hidden={copy === 1 || undefined}>{ticker.map(([text, to]) => to ? <Link key={text} to={to} tabIndex={copy ? -1 : undefined}>{text}</Link> : <span key={text}>{text}</span>)}</div>)}</div></div>
+      <div className="hdr-bar">
+        <div className="hdr-start"><button ref={triggerRef} className="hdr-menu" onClick={() => setMenuOpen(true)} aria-label="Open menu" aria-expanded={menuOpen}><Menu size={18} strokeWidth={1.6} /><span>Menu</span></button><nav className="hdr-links" aria-label="Main navigation">{links.slice(0, 4).map(([label, to]) => <Link key={to} to={to} aria-current={`${location.pathname}${location.search}` === to ? 'page' : undefined}>{label}</Link>)}</nav></div>
+        <Link to="/" aria-label="Twenty3 home" className="hdr-logo"><BrandLogo /></Link>
+        <div className="hdr-actions"><MusicPlayer className="header-music" /><Link to="/ai-studio" className="hdr-pill">23 AI Studio</Link><button onClick={() => setSearchOpen(true)} aria-label="Search products"><Search size={18} strokeWidth={1.6} /></button><Link to={currentUser ? '/account' : '/login'} className="hdr-account" aria-label={currentUser ? 'My account' : 'Sign in'}><User size={18} strokeWidth={1.6} /></Link><button onClick={toggleCart} aria-label={`Shopping bag, ${getCartCount()} items`} className="bag-action"><ShoppingBag size={18} strokeWidth={1.6} />{getCartCount() > 0 && <span className="bag-count">{getCartCount()}</span>}</button></div>
       </div>
-      <nav className="house-nav" aria-label="Main navigation">{links.map(([label, to]) => <Link key={to} to={to} aria-current={`${location.pathname}${location.search}` === to ? 'page' : undefined}>{label}</Link>)}</nav>
     </header>
     {menuOpen && <div className="menu-overlay" onClick={closeMenu}><section ref={menuRef} className="house-menu" role="dialog" aria-modal="true" aria-label="Explore Twenty3" onClick={e => e.stopPropagation()}><div className="menu-top"><span className="eyebrow">Explore Twenty3</span><button onClick={closeMenu} aria-label="Close menu"><X size={24} strokeWidth={1.2} /></button></div><nav aria-label="Collection navigation">{links.map(([label, to]) => <Link key={to} to={to} onClick={closeMenu}>{label}<ArrowUpRight size={18} strokeWidth={1} /></Link>)}</nav><div className="menu-services">{services.map(([label, to]) => <Link key={to} to={to} onClick={closeMenu}>{label}</Link>)}</div><p className="menu-note">Luxury. Identity. Exclusivity.<br />Lagos, Nigeria.</p></section></div>}
     <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />

@@ -7,5 +7,18 @@ const groups = [
   ['Client services', [['Contact us', '/contact'], ['Questions & answers', '/faq'], ['Size guide', '/size-guide'], ['My account', '/account'], ['Shopping bag', '/cart'], ['Privacy & analytics', '/privacy']]],
 ];
 export default function Footer() {
-  return <footer className="house-footer"><div className="footer-services"><p className="eyebrow">The Twenty3 experience</p><div><span>Your work, on your back</span><span>Designed in Lagos</span><span>Shipping worldwide</span></div></div><div className="footer-columns">{groups.map(([title, links]) => <div key={title}><h3>{title}</h3>{links.map(([label, to]) => <Link key={to} to={to}>{label}</Link>)}</div>)}<div><h3>Stay connected</h3><p>Exclusive pieces. Individual stories.<br />From Lagos to the world.</p><a href="https://www.instagram.com/twentythreepreppy?igsh=MXZnY3MybjY1MXVvbA==" target="_blank" rel="noreferrer">Instagram <ArrowUpRight size={12} /></a><a href="https://wa.me/2348107869063" target="_blank" rel="noreferrer">WhatsApp <ArrowUpRight size={12} /></a><Link to="/signup">Join Twenty3 <ArrowUpRight size={12} /></Link><p className="footer-payment">Bank transfer · Receipt confirmation</p></div></div><div className="footer-wordmark"><BrandLogo /></div><div className="footer-bottom"><p>© {new Date().getFullYear()} TWENTY3™. All rights reserved.</p><p>Lagos, Nigeria · NGN ₦</p><button aria-label="Back to top" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>Back to top <ArrowUp size={14} /></button></div></footer>;
+  return (
+    <footer className="ftr">
+      <div className="ftr-top">
+        <p className="ftr-statement">Wear your <em>world.</em></p>
+        <div className="ftr-promises"><span>Your work, on your back</span><span>Designed in Lagos</span><span>Shipping worldwide</span></div>
+      </div>
+      <div className="ftr-columns">
+        {groups.map(([title, links]) => <div key={title}><h3>{title}</h3>{links.map(([label, to]) => <Link key={to} to={to}>{label}</Link>)}</div>)}
+        <div><h3>Stay connected</h3><p>Exclusive pieces. Individual stories.<br />From Lagos to the world.</p><a href="https://www.instagram.com/twentythreepreppy?igsh=MXZnY3MybjY1MXVvbA==" target="_blank" rel="noreferrer">Instagram <ArrowUpRight size={12} /></a><a href="https://wa.me/2348107869063" target="_blank" rel="noreferrer">WhatsApp <ArrowUpRight size={12} /></a><Link to="/signup">Join Twenty3 <ArrowUpRight size={12} /></Link><p className="ftr-payment">Bank transfer · Receipt confirmation</p></div>
+      </div>
+      <div className="ftr-wordmark" aria-hidden="true"><BrandLogo /></div>
+      <div className="ftr-bottom"><p>© {new Date().getFullYear()} TWENTY3™. All rights reserved.</p><p>Lagos, Nigeria · NGN ₦</p><button aria-label="Back to top" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>Back to top <ArrowUp size={14} /></button></div>
+    </footer>
+  );
 }
