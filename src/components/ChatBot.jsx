@@ -5,6 +5,7 @@ import { X, Send } from 'lucide-react';
 import { askGroq } from '../lib/ai';
 import { PRODUCTS } from '../data/products';
 import { inferColorTags, inferFunctionalCategory, inferStyleTags } from '../lib/styleEngine';
+import { BRAND_FACTS } from '../data/brandFacts.js';
 
 const WHATSAPP_URL = 'https://wa.me/2348107869063';
 const INSTAGRAM_URL = 'https://www.instagram.com/twentythreepreppy?igsh=MXZnY3MybjY1MXVvbA==';
@@ -19,21 +20,7 @@ const KNOWLEDGE_MODULES = import.meta.glob('../data/knowledge/*.txt', {
   eager: true,
 });
 
-const BRAND_FACTS = {
-  payment: [
-    'Bank: OPay',
-    'Account Number: 9034212617',
-    'Account Name: Adeleke Kehinde Boluwatife',
-    'After payment, send your receipt and delivery address to WhatsApp: https://wa.me/2348107869063 or Instagram: @twentythreepreppy.',
-  ].join('\n'),
-  contact: 'Email: twentythreepreppy@gmail.com. Instagram: @twentythreepreppy. WhatsApp: https://wa.me/2348107869063 (08107869063).',
-  shipping: '23 ships worldwide with tracked delivery. Estimated delivery: Nigeria 1-3 business days, Africa 3-7 business days, international 5-10 business days.',
-  owner: '23 is owned by Adeleke Kehinde Boluwatife. The brand manager is Ashibogwu Chukwudi Hilary.',
-  policies: 'Returns are accepted within 7 days when the item is unworn, in original condition, and still has tags attached. Exchanges depend on available stock. Customized items are final sale.',
-  customization: 'Selected 23 pieces can be personalized through Identity Forge. Customers can start from the product page or DM @twentythreepreppy for studio help.',
-  about: '23 is a Lagos-based fashion house building premium preppy-meets-streetwear pieces with clean silhouettes, strong identity, and limited-drop energy.',
-  pricing: 'General price guide: caps and some accessories start around NGN 12,000-NGN 25,000; classic tees are usually NGN 20,000-NGN 30,000; premium denim and sets are usually NGN 45,000-NGN 50,000. For exact pricing, ask for the product name.',
-};
+
 
 const STOP_WORDS = new Set([
   'a', 'an', 'and', 'are', 'as', 'at', 'be', 'but', 'by', 'can', 'do', 'does',
@@ -507,6 +494,33 @@ function formatContextForAI(rankedDocs) {
   }).join('\n\n---\n\n');
 }
 
+// Asks the Claude assistant (api/chat.js). Calls onText with each piece of the
+// reply as it streams in. Throws when the assistant is not connected or fails,
+// so the caller can fall back to the built-in answers.
+async function askClaude(history, onText) {
+  const response = await fetch('/api/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ messages: history.map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.content })) }),
+  });
+  if (!response.ok || !response.headers.get('content-type')?.startsWith('text/plain')) {
+    const error = new Error('assistant-unavailable');
+    error.status = response.status;
+    throw error;
+  }
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let text = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    text += decoder.decode(value, { stream: true });
+    onText(text);
+  }
+  if (!text.trim()) throw new Error('assistant-empty');
+  return text;
+}
+
 export default function ChatBot() {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState([
@@ -515,6 +529,7 @@ export default function ChatBot() {
   const [inputValue, setInputValue] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef(null);
+  const claudeOff = useRef(false); // set when the assistant is not connected, so we stop asking it
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -575,9 +590,25 @@ export default function ChatBot() {
     const rankedDocs = getRankedDocs(userMessage, intent);
     const directAnswer = buildDirectAnswer(userMessage, intent, rankedDocs, messages);
 
-    setMessages(prev => [...prev, { role: 'user', content: userMessage }]);
+    const history = [...messages, { role: 'user', content: userMessage }];
+    setMessages(history);
     setInputValue('');
     setIsTyping(true);
+
+    if (!claudeOff.current) {
+      let shown = false;
+      try {
+        await askClaude(history, text => {
+          setIsTyping(false);
+          setMessages(shown ? prev => [...prev.slice(0, -1), { role: 'bot', content: text }] : prev => [...prev, { role: 'bot', content: text }]);
+          shown = true;
+        });
+        return;
+      } catch (error) {
+        if (error.status === 503) claudeOff.current = true;
+        if (shown) { setIsTyping(false); return; }
+      }
+    }
 
     try {
       let response = directAnswer;

@@ -1,7 +1,7 @@
 import { createElement, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { sendEmailVerification } from 'firebase/auth';
-import { Activity, ArrowUpRight, BarChart3, BookOpen, Compass, Copy, LayoutDashboard, Mail, Megaphone, QrCode, RefreshCw, Settings, ShoppingBag, Sparkles, Users } from 'lucide-react';
+import { Activity, ArrowUpRight, BarChart3, BookOpen, Bot, Compass, Copy, LayoutDashboard, Mail, Megaphone, QrCode, RefreshCw, Settings, ShoppingBag, Sparkles, Users } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { growthRequest, campaignLink } from '../lib/growth-api';
 import { buildLetter, EDITION_NAMES, LETTER_PIECES, letterFields, letterPool, pickProducts } from '../../server/weekly-letter';
@@ -16,7 +16,7 @@ import '../growth.css';
 const money = n => `₦${Number(n || 0).toLocaleString('en-NG')}`;
 const date = n => n ? new Date(n).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' }) : 'Not available';
 const names = { page_view: 'Page visit', product_view: 'Product view', add_to_cart: 'Added to bag', remove_from_cart: 'Removed from bag', checkout_start: 'Checkout opened', order_created: 'Order created', login: 'Signed in', signup: 'Account created', logout: 'Signed out', scroll_depth: 'Scroll depth', page_engagement: 'Active reading time', navigation: 'Link clicked', whatsapp_click: 'WhatsApp opened' };
-const tabs = [['overview', 'Overview', LayoutDashboard], ['journeys', 'Visitor journeys', Activity], ['orders', 'Orders & payments', ShoppingBag], ['people', 'Accounts', Users], ['letter', 'Letters', Mail], ['creatives', 'First 23', Sparkles], ['signatures', 'Digital signatures', QrCode], ['slumbook', 'Slum Book', BookOpen], ['radar', 'Opportunity radar', Compass], ['studio', 'Campaign studio', Megaphone], ['settings', 'Connections', Settings]];
+const tabs = [['overview', 'Overview', LayoutDashboard], ['journeys', 'Visitor journeys', Activity], ['orders', 'Orders & payments', ShoppingBag], ['people', 'Accounts', Users], ['letter', 'Letters', Mail], ['creatives', 'First 23', Sparkles], ['signatures', 'Digital signatures', QrCode], ['slumbook', 'Slum Book', BookOpen], ['radar', 'Opportunity radar', Compass], ['studio', 'Campaign studio', Megaphone], ['chatbot', 'Chatbot', Bot], ['settings', 'Connections', Settings]];
 const weeklyPlan = [
   ['Monday', 'Show the fit', 'Film a 15-second front, side, and back view in daylight. Include your height and the size you wear.'],
   ['Tuesday', 'Make the details clear', 'Show stitching, the barcode experience, the price, and available colors. Answer a real sizing question.'],
@@ -82,6 +82,7 @@ export default function GrowthAdmin() {
       {tab === 'slumbook' && <SlumBook data={display} />}
       {tab === 'radar' && <Radar data={display} act={act} busy={busy} />}
       {tab === 'studio' && <Studio data={display} act={act} busy={busy} />}
+      {tab === 'chatbot' && <ChatAssistant data={display} act={act} busy={busy} demo={demo} />}
       {tab === 'settings' && <Connections key={JSON.stringify(display.settings)} data={display} act={act} busy={busy} />}
     </div>
   </div>;
@@ -214,6 +215,45 @@ function Studio({ data, act, busy }) {
     <div><section className="growth-creative"><img src={product?.image || product?.images?.[0]} alt={product?.name || 'Selected product'} /><div><p className="eyebrow">Creative direction</p><h2>Let the details<br />do the talking.</h2><p>Film front, side, and back. Add one close-up of the fabric and one demonstration of the barcode. Use daylight, a clean background, and the real product.</p><p><strong>Next design brief:</strong> start with one existing silhouette. Explore a two-color raglan, a single oversized back graphic, or a tonal chest mark. Ask five target buyers which version they would wear before producing stock.</p></div></section><section className="growth-panel"><h2>Saved campaigns</h2>{!data.campaigns.length ? <p>Saved drafts will appear here.</p> : data.campaigns.map(c => <button className="growth-campaign-item" key={c.id} onClick={() => { setId(c.id); setTitle(c.title); setCopy(c.copy); setSource(c.source); setStatus(c.status); setDestination(c.destination); const p = available.find(p => c.destination === `/product/${p.id}`); if (p) setProductId(p.id); }}><strong>{c.title}</strong><span>{c.source} · {c.status}</span></button>)}</section></div></div>
     <section className="growth-panel"><h2>Your weekly content rhythm</h2><p>Start organically while you learn what people respond to. Your planning budget: {money(data.settings.monthlyBudget)}/month. No ad spend is authorized or charged here.</p><div className="growth-week">{weeklyPlan.map(([day, title, text]) => <article key={day}><span>{day}</span><h3>{title}</h3><p>{text}</p></article>)}</div></section></>;
 }
+// Chatbot: the owner pastes a Claude API key once. The server checks it,
+// encrypts it and keeps it; this page only ever sees its last four characters.
+function ChatAssistant({ data, act, busy, demo }) {
+  const chat = data.chat || { connected: false, model: 'claude-sonnet-5-5' };
+  const [key, setKey] = useState('');
+  const [confirming, setConfirming] = useState(false);
+  const [question, setQuestion] = useState('');
+  const [answer, setAnswer] = useState('');
+  const [asking, setAsking] = useState(false);
+  const save = async event => {
+    event.preventDefault();
+    if (await act('chat_key', { key: key.trim() }, 'Key checked and saved. The site chat now answers with Claude Sonnet.')) setKey('');
+  };
+  const remove = async () => { if (await act('chat_key_remove', {}, 'Key removed. The chat is back to its built-in answers.')) setConfirming(false); };
+  const ask = async event => {
+    event.preventDefault();
+    if (!question.trim() || asking) return;
+    setAsking(true); setAnswer('');
+    try {
+      const response = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: [{ role: 'user', content: question.trim() }] }) });
+      if (!response.ok || !response.headers.get('content-type')?.startsWith('text/plain')) {
+        const result = await response.json().catch(() => ({}));
+        throw new Error(result.error || 'The assistant could not answer.');
+      }
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      for (;;) { const { done, value } = await reader.read(); if (done) break; const text = decoder.decode(value, { stream: true }); setAnswer(current => current + text); }
+    } catch (err) { setAnswer(`Not working yet: ${err.message}`); }
+    finally { setAsking(false); }
+  };
+  const source = chat.source === 'admin' ? `Key ending ${chat.last4}` : chat.source === 'env' ? 'Server setting' : 'No key yet';
+  return <><Heading label="Claude Sonnet answers your customers" title="Your chat assistant."><p>Paste a Claude API key once and the 23 chat on every page answers with Claude Sonnet. It knows every product, price, size, measurement and page on the site, and it refreshes that knowledge each time the site is published. Without a key, the chat keeps giving its built-in answers.</p></Heading>
+    <div className="growth-stats"><article><p>Status</p><strong className="growth-connection">{chat.connected ? 'Answering with Claude' : 'Not connected'}</strong><span>{chat.connected ? 'Live on every page' : 'Built-in answers for now'}</span></article><article><p>Model</p><strong className="growth-connection">Claude Sonnet</strong><span>{chat.model}</span></article><article><p>API key</p><strong className="growth-connection">{source}</strong><span>{chat.savedAt ? `Saved ${date(chat.savedAt)}` : 'Stored encrypted on the server'}</span></article></div>
+    {chat.unreadable && <p className="growth-error">A key was saved before the server credentials changed, so it can no longer be read. Paste the key again.</p>}
+    <form className="growth-panel growth-form" onSubmit={save} autoComplete="off"><h2>{chat.source === 'admin' ? 'Replace the key' : 'Connect your Claude API key'}</h2><p>1. Open the <a className="growth-link" href="https://platform.claude.com/settings/keys" target="_blank" rel="noreferrer">Claude Console</a> and sign in. 2. Add credit under Billing. 3. Create an API key and copy it. 4. Paste it here and press Save. The key is checked with Claude before it is saved, so a saved key always works.</p><label>Claude API key<input type="password" value={key} onChange={e => setKey(e.target.value)} placeholder="sk-ant-…" spellCheck={false} autoComplete="new-password" disabled={demo} /></label><div className="growth-letter-actions"><button className="growth-primary" disabled={busy || demo || !key.trim()}>{busy ? 'Checking…' : 'Save and switch on'}</button>{chat.source === 'admin' && (confirming ? <><strong className="growth-letter-confirm">Remove the key and switch Claude off?</strong><button disabled={busy} onClick={remove} type="button">Yes, remove it</button><button type="button" disabled={busy} onClick={() => setConfirming(false)}>Cancel</button></> : <button type="button" disabled={busy} onClick={() => setConfirming(true)}>Remove key</button>)}</div><p className="growth-muted">Nobody can read the key back, including from this page. Each customer can send up to 8 messages a minute and 120 a day, which keeps your Claude bill predictable.</p></form>
+    <form className="growth-panel growth-form" onSubmit={ask}><h2>Try it</h2><p>Ask what a customer would ask. This uses the same assistant as the chat on the site.</p><label>Question<input value={question} onChange={e => setQuestion(e.target.value)} placeholder="How much is The Eclipse, and what size should I get if I'm usually a medium?" maxLength={1500} /></label><div className="growth-letter-actions"><button className="growth-primary" disabled={asking || !question.trim()}>{asking ? 'Answering…' : 'Ask'}</button></div>{answer && <p style={{ whiteSpace: 'pre-line' }}>{answer}</p>}</form>
+    <section className="growth-panel"><h2>What it knows</h2><p>Every product in the catalogue with its price, sizes, stock, colours and story; the size measurements; payment, delivery, returns and contact details; and the words on every public page, from the home page to the FAQ, size guide, checkout and privacy page. Change any of these on the site and the assistant learns it the next time the site is published. Store facts the chat uses are kept in <code>src/data/brandFacts.js</code>.</p><p className="growth-muted">It cannot see orders, payments or accounts, so it sends those questions to WhatsApp with the Order ID.</p></section></>;
+}
+
 function Connections({ data, act, busy }) {
   const [settings, setSettings] = useState(data.settings);
   return <><Heading label="Your operating settings" title="Connect. Choose. Start."><p>Research runs once daily when enabled. Campaigns stay drafts until you publish them.</p></Heading><div className="growth-stats">{[['Visitor analytics', data.configured.analytics], ['SerpAPI research', data.configured.search], ['Daily schedule secret', data.configured.cron]].map(([name, ready]) => <article key={name}><p>{name}</p><strong className="growth-connection">{ready ? 'Configured' : 'Needs setup'}</strong><span>Server configuration</span></article>)}</div><form className="growth-panel growth-form" onSubmit={e => { e.preventDefault(); act('settings', settings); }}><h2>Nigeria nationwide</h2><p>Queries rotate across Lagos, Abuja, Port Harcourt, Ibadan, Enugu, Benin City, and Kano.</p><label>Research focus<select value={settings.focus} onChange={e => setSettings({ ...settings, focus: e.target.value })}>{FOCUSES.map(v => <option key={v}>{v}</option>)}</select></label><label>Monthly ad planning budget (NGN)<input type="number" min="0" max="10000000" value={settings.monthlyBudget} onChange={e => setSettings({ ...settings, monthlyBudget: e.target.value })} /></label><label className="growth-toggle"><input type="checkbox" checked={settings.enabled} onChange={e => setSettings({ ...settings, enabled: e.target.checked })} /> Enable daily opportunity research</label><p>Scheduled for 09:00 UTC (10:00 Nigeria time); hosting may delay execution within that hour. Search-provider credits apply. Manual and daily runs share a cap of {data.dailyLimit} queries/day.</p><button disabled={busy}>Save settings</button></form><section className="growth-panel"><h2>Protect wearer profiles</h2><p>Takes account emails, and phone numbers people did not choose to show, off public profiles. They move to private server storage, so nothing is lost. Safe to run more than once.</p><button disabled={busy} onClick={() => act('protect_profiles', {})}>Protect profiles</button></section><Setup /></>;

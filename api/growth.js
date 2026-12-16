@@ -9,6 +9,7 @@ import { EDITION_NAMES } from '../server/weekly-letter.js';
 import { creativesOverview, setFeatured, slumBookOverview } from '../server/community-store.js';
 import { acceptCreative, savedTemplate, setApplicationStatus } from '../server/acceptance.js';
 import { PRODUCTS } from '../src/data/products.js';
+import { chatStatus, removeChatKey, saveChatKey } from '../server/chat-store.js';
 
 const docId = value => { if (!/^[a-zA-Z0-9_-]{1,128}$/.test(value || '')) throw new HttpError(400, 'Invalid record.'); return value; };
 const editionIndex = value => { const index = Number(value); if (!Number.isInteger(index) || index < 0 || index >= EDITION_NAMES.length) throw new HttpError(400, 'Choose an edition.'); return index; };
@@ -21,7 +22,7 @@ export default async function handler(req, res) {
     if (req.method === 'GET') {
       const days = [7, 30, 90].includes(Number(req.query.days)) ? Number(req.query.days) : 30;
       const since = Date.now() - days * 86400000;
-      const [events, orders, settings, opportunities, runs, campaigns, accounts, letter, creatives, slumBook, signatures] = await Promise.all([
+      const [events, orders, settings, opportunities, runs, campaigns, accounts, letter, creatives, slumBook, signatures, chat] = await Promise.all([
         db.collection('_growth_events').where('at', '>=', since).orderBy('at', 'desc').limit(5001).get(),
         db.collection('orders').where('createdAt', '>=', timestamp.fromMillis(since)).orderBy('createdAt', 'desc').limit(301).get(),
         db.collection('_growth_settings').doc('workspace').get(),
@@ -33,6 +34,7 @@ export default async function handler(req, res) {
         creativesOverview(db).then(async creatives => ({ ...creatives, template: await savedTemplate(db) })),
         slumBookOverview(db),
         signaturesOverview(db),
+        chatStatus(db),
       ]);
       const eventRows = events.docs.slice(0, 5000).map(d => d.data());
       const orderRows = orders.docs.slice(0, 300).map(d => {
@@ -44,7 +46,7 @@ export default async function handler(req, res) {
       const reviews = orderRows.length ? await db.getAll(...orderRows.map(o => db.collection('_growth_order_reviews').doc(o.id))) : [];
       return res.status(200).json({
         ...summarize(eventRows, orderRows, reviews.filter(d => d.exists).map(d => ({ id: d.id, ...d.data() }))),
-        letter, creatives, slumBook, signatures, ownerUid: owner.uid, days, siteUrl: process.env.SITE_URL || '', sampled: events.size > 5000 || orders.size > 300, accountListTruncated: !!accounts.pageToken,
+        letter, creatives, slumBook, signatures, chat, ownerUid: owner.uid, days, siteUrl: process.env.SITE_URL || '', sampled: events.size > 5000 || orders.size > 300, accountListTruncated: !!accounts.pageToken,
         settings: { ...DEFAULT_SETTINGS, ...settings.data() },
         configured: { search: !!process.env.SERPAPI_API_KEY, analytics: !!process.env.CRON_SECRET && !!process.env.SITE_URL, cron: !!process.env.CRON_SECRET, email: emailConfigured() },
         dailyLimit: Math.min(5, Math.max(1, Number(process.env.RESEARCH_DAILY_LIMIT) || 2)),
@@ -59,6 +61,10 @@ export default async function handler(req, res) {
       if (!FOCUSES.includes(input.focus) || typeof input.enabled !== 'boolean' || !Number.isFinite(Number(input.monthlyBudget)) || Number(input.monthlyBudget) < 0 || Number(input.monthlyBudget) > 10000000) throw new HttpError(400, 'Choose a valid focus and monthly budget.');
       if (input.enabled && (!process.env.SERPAPI_API_KEY || !process.env.CRON_SECRET)) throw new HttpError(400, 'Connect SerpAPI and configure the schedule secret before enabling research.');
       await db.collection('_growth_settings').doc('workspace').set({ ...DEFAULT_SETTINGS, focus: input.focus, monthlyBudget: Number(input.monthlyBudget), enabled: input.enabled, updatedAt: Date.now(), updatedBy: owner.uid });
+    } else if (input.action === 'chat_key') {
+      await saveChatKey(db, input.key, owner);
+    } else if (input.action === 'chat_key_remove') {
+      await removeChatKey(db);
     } else if (input.action === 'research') {
       return res.status(200).json(await runResearch());
     } else if (input.action === 'letter_test') {

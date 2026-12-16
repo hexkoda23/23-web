@@ -142,3 +142,19 @@ or more impressions do not guarantee sales.
 Implementation references: [Firebase token verification](https://firebase.google.com/docs/auth/admin/verify-id-tokens),
 [SerpAPI search](https://serpapi.com/search-api), and
 [Vercel cron security](https://vercel.com/docs/cron-jobs/manage-cron-jobs).
+
+## The chat assistant (Claude Sonnet)
+
+Open `/admin` → **Chatbot**, paste a Claude API key from the Claude Console
+(platform.claude.com → API keys, with credit added under Billing) and press
+**Save and switch on**. The key is checked with Claude before it is saved,
+encrypted with the Firebase Admin private key, and stored in the server-only
+`_growth_settings/chatbot` document. No browser ever receives it back. Without
+a key, the chat keeps its built-in answers.
+
+The assistant (`api/chat.js`) uses `claude-sonnet-5-5` and knows the product
+catalogue, measurements, `src/data/brandFacts.js`, and the text of every public
+page. `npm run build` regenerates that page text (`server/chat-site-text.js`)
+first, so publishing the site keeps the assistant current. Each visitor can send
+8 messages a minute and 120 a day. `ANTHROPIC_API_KEY` in the server environment
+is used only when no key has been saved in the admin page.

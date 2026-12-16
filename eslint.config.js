@@ -27,7 +27,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['api/growth*.js', 'api/events.js', 'server/**/*.js', 'tests/**/*.js', 'vite.config.js'],
+    files: ['api/growth*.js', 'api/events.js', 'api/chat.js', 'scripts/**/*.mjs', 'server/**/*.js', 'tests/**/*.js', 'vite.config.js'],
     languageOptions: { globals: globals.node },
   },
 ])
