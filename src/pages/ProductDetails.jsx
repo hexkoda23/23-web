@@ -468,11 +468,11 @@ export default function ProductDetails() {
             >
               <div className="flex justify-between text-sm">
                 <span className="text-gray-500">Shipping</span>
-                <span>Free standard shipping</span>
+                <span>Across Nigeria, 1-3 business days</span>
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-gray-500">Returns</span>
-                <span>30-day return policy</span>
+                <span>7-day returns, unworn with tags</span>
               </div>
             </motion.div>
           </motion.div>

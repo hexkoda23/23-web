@@ -11,7 +11,7 @@ export default function Footer() {
     <footer className="ftr">
       <div className="ftr-top">
         <p className="ftr-statement">Wear your <em>world.</em></p>
-        <div className="ftr-promises"><span>Your work, on your back</span><span>Designed in Lagos</span><span>Shipping worldwide</span></div>
+        <div className="ftr-promises"><span>Your work, on your back</span><span>Designed in Lagos</span><span>Delivered across Nigeria</span></div>
       </div>
       <div className="ftr-columns">
         {groups.map(([title, links]) => <div key={title}><h3>{title}</h3>{links.map(([label, to]) => <Link key={to} to={to}>{label}</Link>)}</div>)}

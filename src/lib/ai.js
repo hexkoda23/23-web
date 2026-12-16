@@ -28,7 +28,7 @@ export async function askGroq(query, kbText, history = []) {
     "Send payment receipt and delivery address to WhatsApp https://wa.me/2348107869063 or Instagram @twentythreepreppy.",
     "",
     "## Confirmed Delivery",
-    "Nigeria: 1-3 business days. Africa: 3-7 business days. International: 5-10 business days.",
+    "Within Nigeria only for now: 1-3 business days. Outside Nigeria: message WhatsApp 08107869063 before ordering. Delivery fee confirmed after the address, before delivery.",
     "",
     kbText ? `## Retrieved Context\n${kbText}` : ""
   ].join("\n");

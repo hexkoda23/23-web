@@ -35,7 +35,8 @@ const SKIP_CALLS = new Set(['console', 'fetch', 'require', 'import', 'addEventLi
 const clean = text => text.replace(/\s+/g, ' ').trim();
 const looksLikeClasses = text => {
   const tokens = text.split(' ');
-  return tokens.every(t => /^[!a-z0-9:[\]\-/.#%_()&>~+=,]+$/.test(t)) && tokens.some(t => t.includes('-') || t.includes(':'));
+  // Class lists: every token is lowercase code-like, and most carry a - or :
+  return tokens.every(t => /^[!a-z0-9:[\]\-/.#%_()&>~+=,]+$/.test(t)) && tokens.filter(t => t.includes('-') || t.includes(':')).length * 2 >= tokens.length;
 };
 const isCss = text => /\b(calc|clamp|min|max|var|rgb|rgba|translate|scale)\(/.test(text) || /^[\d.\s%]+(px|vw|vh|svh|em|rem|ms|s|deg)?$/.test(text);
 const isCode = text => /^[a-z][a-z0-9]*(_[a-z0-9]+)+$/.test(text) || /^[a-z]{2}-[A-Z]{2}$/.test(text) || /^[?&_]/.test(text) || /^[a-z-]+$/.test(text);

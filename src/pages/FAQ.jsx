@@ -6,11 +6,11 @@ import { Plus, Minus } from 'lucide-react';
 const FAQS = [
   {
     question: "What is your return policy?",
-    answer: "We offer a 30-day return policy for all unworn items in their original condition with tags attached. Returns are processed within 5-7 business days."
+    answer: "You can return a piece within 7 days of delivery if it is unworn, in its original condition and still has its tags. Exchanges depend on available stock. Personalised pieces are final sale."
   },
   {
-    question: "Do you ship internationally?",
-    answer: "Yes, we ship to over 100 countries worldwide. International shipping rates and delivery times vary by location."
+    question: "Where do you deliver?",
+    answer: "For now we deliver within Nigeria, usually in 1-3 business days. Outside Nigeria? Message us on WhatsApp (08107869063) before you order. Your delivery fee is not included in the price: we confirm it once we have your address, before delivery."
   },
   {
     question: "How do I care for my garments?",
