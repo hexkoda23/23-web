@@ -332,7 +332,6 @@ button { -webkit-tap-highlight-color: transparent; }
 .compact .colorway-option.selected { border-color: #555; }
 .compact .colorway-option > span:first-child { width: 10px; height: 10px; }
 .product-view-caption { font-size: 10px; color: #777268; line-height: 1.6; }
-.new-drop-trigger { position: fixed; left: 24px; bottom: 25px; z-index: 45; display: flex; align-items: center; gap: 10px; background: #f8f6f0; color: #222; box-shadow: 0 3px 20px #0001; border: 1px solid #d9d4c9; padding: 13px 18px; font-size: 9px; letter-spacing: .1em; text-transform: uppercase; }
 .drop-dot { width: 5px; height: 5px; background: #61705b; border-radius: 50%; }
 .drop-overlay { position: fixed; inset: 0; z-index: 110; background: #17171780; backdrop-filter: blur(5px); display: flex; align-items: center; justify-content: center; padding: 30px; }
 .drop-dialog { position: relative; display: grid; grid-template-columns: 1.06fr 1fr; background: #fbfaf7; width: min(950px, 100%); max-height: calc(100svh - 60px); overflow-y: auto; box-shadow: 0 30px 100px #0003; animation: drop-appear .25s ease-out; }
@@ -361,7 +360,6 @@ button { -webkit-tap-highlight-color: transparent; }
 .drop-copy > .house-button { width: 100%; gap: 10px; }
 .drop-copy > .text-link { display: block; width: fit-content; margin: 20px auto 0; font-size: 9px; }
 @media (max-width: 640px) {
-  .new-drop-trigger { left: 15px; bottom: 23px; padding: 12px 14px; }
   .drop-overlay { padding: 16px; }
   .drop-dialog { display: block; max-height: calc(100svh - 32px); }
   .drop-visual { height: 260px; min-height: 0; }

@@ -1487,7 +1487,7 @@ export default function AIStudio() {
               <div className="lg:col-span-7">
                 <div className="section-tag dark mb-5 text-white/70">Atelier Intelligence</div>
                 <h1 className="font-display text-[var(--cream)] leading-[1.0] max-w-[10ch]" style={{ fontSize: 'clamp(3.4rem, 7.5vw, 7.5rem)', textShadow: '0 2px 40px rgba(0,0,0,0.4)' }}>
-                  23 <span className="serif-italic">AI</span><br />Studio
+                  23 <span className="serif-italic">AI</span><br />Stylist
                 </h1>
                 <p className="mt-6 max-w-2xl text-white/70 text-base md:text-lg leading-relaxed">
                   A luxury styling system for product discovery, visual try-on, cultural challenges, trend signals, and drop concepts.
@@ -1522,7 +1522,7 @@ export default function AIStudio() {
                   </div>
                   <div className="mt-5 flex items-center justify-between gap-4 border-t border-black/10 pt-4">
                     <p className="font-mono text-[8px] uppercase tracking-[0.18em] text-black/35">Stylist ready</p>
-                    <Link to={`/ai-studio?style=${heroProduct.id}`} className="font-mono text-[9px] uppercase tracking-[0.18em] border-b border-black hover:text-black/50">
+                    <Link to={`/stylist?style=${heroProduct.id}`} className="font-mono text-[9px] uppercase tracking-[0.18em] border-b border-black hover:text-black/50">
                       Style item
                     </Link>
                   </div>
@@ -1581,10 +1581,10 @@ export default function AIStudio() {
               <h3 className="attention-product attention-heading text-3xl">Shop Catalog</h3>
               <p className="mt-3 text-sm text-white/50">Browse every piece the stylist can recommend.</p>
             </Link>
-            <Link to="/outfit-generator" className="border border-white/10 p-6 hover:border-[var(--accent)] transition-colors group">
+            <Link to="/ai-studio" className="border border-white/10 p-6 hover:border-[var(--accent)] transition-colors group">
               <Eye className="text-[var(--accent)] mb-6" />
-              <h3 className="attention-product attention-heading text-3xl">Daily Outfit</h3>
-              <p className="mt-3 text-sm text-white/50">Generate a daily look from the current wardrobe.</p>
+              <h3 className="attention-product attention-heading text-3xl">23 Studio</h3>
+              <p className="mt-3 text-sm text-white/50">Build a character and dress them in the wardrobe.</p>
             </Link>
             <Link to="/identity-forge" className="border border-white/10 p-6 hover:border-[var(--accent)] transition-colors group">
               <Sparkles className="text-[var(--accent)] mb-6" />

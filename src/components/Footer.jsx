@@ -2,8 +2,8 @@ import { Link } from 'react-router-dom';
 import { ArrowUp, ArrowUpRight } from 'lucide-react';
 import BrandLogo from './BrandLogo';
 const groups = [
-  ['Collection', [['New arrivals', '/shop?category=new'], ['Unreleased concepts', '/shop?category=unreleased'], ['Tops', '/shop?category=tops'], ['Bottoms', '/shop?category=bottoms'], ['Outerwear', '/shop?category=outerwear'], ['Footwear', '/shop?category=shoes'], ['Accessories', '/shop?category=accessories']]],
-  ['The house', [['Our story', '/about'], ['For creatives', '/creatives'], ['Lookbook', '/lookbook'], ['23 AI Studio', '/ai-studio'], ['Generate a fit', '/outfit-generator'], ['Your creative profile', '/identity-forge']]],
+  ['Collection', [['New arrivals', '/shop?category=new'], ['Unreleased concepts', '/shop?category=unreleased'], ['Tops', '/shop?category=tops'], ['Sets', '/shop?category=sets'], ['Bottoms', '/shop?category=bottoms'], ['Footwear', '/shop?category=shoes'], ['Accessories', '/shop?category=accessories']]],
+  ['The house', [['Our story', '/about'], ['For creatives', '/creatives'], ['Lookbook', '/lookbook'], ['23 Studio', '/ai-studio'], ['Ask the stylist', '/stylist'], ['Your creative profile', '/identity-forge']]],
   ['Client services', [['Contact us', '/contact'], ['Questions & answers', '/faq'], ['Size guide', '/size-guide'], ['My account', '/account'], ['Shopping bag', '/cart'], ['Privacy & analytics', '/privacy']]],
 ];
 export default function Footer() {

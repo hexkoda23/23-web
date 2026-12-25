@@ -5,6 +5,7 @@ import { AuthProvider } from './contexts/AuthContext'
 import './index.css'
 import './house.css'
 import './redesign.css'
+import './drop26.css'
 import App from './App.jsx'
 
 // Mount the React application with React Router and Auth Provider

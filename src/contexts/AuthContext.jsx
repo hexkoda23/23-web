@@ -12,6 +12,8 @@ import { auth, db } from "../lib/firebase";
 import { track } from '../lib/analytics';
 
 const AuthContext = createContext({});
+// The account already exists by now, so a slow database must not hold anyone up.
+const soon = promise => Promise.race([promise, new Promise(resolve => { setTimeout(resolve, 4000); })]);
 
 export const useAuth = () => {
   return useContext(AuthContext);
@@ -43,13 +45,13 @@ export const AuthProvider = ({ children }) => {
 
       // Save user data to Firestore (with error handling)
       try {
-        await setDoc(doc(db, "users", user.uid), {
+        await soon(setDoc(doc(db, "users", user.uid), {
           email: email.toLowerCase(),
           phone,
           displayName: displayName || "",
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
-        });
+        }, { merge: true }));
       } catch (firestoreError) {
         console.error("Error saving user data to Firestore:", firestoreError);
         // Don't fail signup if Firestore write fails - user is still created
@@ -57,11 +59,11 @@ export const AuthProvider = ({ children }) => {
 
       // Also save to subscribers collection for backward compatibility (with error handling)
       try {
-        await setDoc(doc(db, "subscribers", email.toLowerCase()), {
+        await soon(setDoc(doc(db, "subscribers", email.toLowerCase()), {
           email: email.toLowerCase(),
           phone,
           createdAt: serverTimestamp(),
-        });
+        }));
       } catch (firestoreError) {
         console.error("Error saving subscriber data to Firestore:", firestoreError);
         // Don't fail signup if Firestore write fails

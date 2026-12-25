@@ -7,7 +7,7 @@ import BrandLogo from './BrandLogo';
 import MusicPlayer from './MusicPlayer';
 import SearchModal from './SearchModal';
 
-const links = [['New arrivals', '/shop?category=new'], ['Collection', '/shop'], ['Lookbook', '/lookbook'], ['For creatives', '/creatives'], ['23 AI Studio', '/ai-studio'], ['Create a fit', '/outfit-generator'], ['The house', '/about']];
+const links = [['New arrivals', '/shop?category=new'], ['Collection', '/shop'], ['Lookbook', '/lookbook'], ['For creatives', '/creatives'], ['23 Studio', '/ai-studio'], ['Ask the stylist', '/stylist'], ['The house', '/about']];
 const ticker = [['Your work, on your back. For creatives →', '/creatives'], ['Complimentary shipping on orders over ₦50,000'], ['Made in Lagos'], ['The 23 Raglan is here →', '/shop?category=new'], ['Every piece carries a code']];
 const services = [['Your creative profile', '/identity-forge'], ['My account', '/account'], ['Size guide', '/size-guide'], ['Client services', '/contact'], ['Questions & answers', '/faq']];
 
@@ -62,7 +62,7 @@ export default function Navbar() {
       <div className="hdr-bar">
         <div className="hdr-start"><button ref={triggerRef} className="hdr-menu" onClick={() => setMenuOpen(true)} aria-label="Open menu" aria-expanded={menuOpen}><span className="hdr-burger" aria-hidden="true"><i /><i /><i /></span><span>Menu</span></button><MusicPlayer className="hdr-sound" /><nav className="hdr-links" aria-label="Main navigation">{links.slice(0, 4).map(([label, to]) => <Link key={to} to={to} aria-current={`${location.pathname}${location.search}` === to ? 'page' : undefined}>{label}</Link>)}</nav></div>
         <Link to="/" aria-label="Twenty3 home" className="hdr-logo"><BrandLogo /></Link>
-        <div className="hdr-actions"><Link to="/ai-studio" className="hdr-pill">23 AI Studio</Link><button onClick={() => setSearchOpen(true)} aria-label="Search products"><Search size={18} strokeWidth={1.6} /></button><Link to={currentUser ? '/account' : '/login'} className="hdr-account" aria-label={currentUser ? 'My account' : 'Sign in'}><User size={18} strokeWidth={1.6} /></Link><button onClick={toggleCart} aria-label={`Shopping bag, ${getCartCount()} items`} className="bag-action"><ShoppingBag size={18} strokeWidth={1.6} />{getCartCount() > 0 && <span key={getCartCount()} className="bag-count">{getCartCount()}</span>}</button></div>
+        <div className="hdr-actions"><Link to="/ai-studio" className="hdr-pill">23 Studio</Link><button onClick={() => setSearchOpen(true)} aria-label="Search products"><Search size={18} strokeWidth={1.6} /></button><Link to={currentUser ? '/account' : '/login'} className="hdr-account" aria-label={currentUser ? 'My account' : 'Sign in'}><User size={18} strokeWidth={1.6} /></Link><button onClick={toggleCart} aria-label={`Shopping bag, ${getCartCount()} items`} className="bag-action"><ShoppingBag size={18} strokeWidth={1.6} />{getCartCount() > 0 && <span key={getCartCount()} className="bag-count">{getCartCount()}</span>}</button></div>
         <span ref={progressRef} className="hdr-progress" aria-hidden="true" />
       </div>
     </header>

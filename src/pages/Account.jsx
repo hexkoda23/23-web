@@ -9,15 +9,16 @@ import { isStoreOwner } from "../lib/growth-api";
 import SignatureCode from "../components/SignatureCode";
 
 export default function Account() {
-  const { currentUser, logout, getUserData } = useAuth();
+  const { currentUser, loading, logout, getUserData } = useAuth();
   const navigate = useNavigate();
   const [userData, setUserData] = useState(null);
   const [profiles, setProfiles] = useState([]);
   const [scans, setScans] = useState({});
 
   useEffect(() => {
+    if (loading) return;
     if (!currentUser) {
-      navigate("/login");
+      navigate("/login?redirect=/account");
       return;
     }
 
@@ -26,7 +27,7 @@ export default function Account() {
       setUserData(data);
     };
     loadData();
-  }, [currentUser, navigate, getUserData]);
+  }, [currentUser, loading, navigate, getUserData]);
 
   useEffect(() => {
     if (!currentUser) return;

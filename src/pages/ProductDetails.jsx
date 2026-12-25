@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Minus, Plus, ArrowLeft, Camera, Sparkles } from 'lucide-react';
@@ -8,6 +8,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { PRODUCTS } from '../data/products';
 import GarmentMeasurements from '../components/GarmentMeasurements';
 import ColorwayPicker from '../components/ColorwayPicker';
+import { canWear } from '../avatar/wardrobe';
 
 // Slide-up animation variants
 const slideUp = {
@@ -54,6 +55,9 @@ export default function ProductDetails() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [storyExpanded, setStoryExpanded] = useState(false);
+  const [showBar, setShowBar] = useState(false);
+  const buyButton = useRef(null);
+  const swipeStart = useRef(null);
   const isUnreleased = product?.category === 'unreleased';
   const siblingVariants = product?.variantGroup
     ? PRODUCTS.filter(p => p.variantGroup === product.variantGroup && p.id !== product.id)
@@ -67,6 +71,14 @@ export default function ProductDetails() {
     setSelectedImageIndex(0);
     setStoryExpanded(false);
   }, [product, navigate]);
+
+  // The phone bar steps aside while the page's own button is on screen.
+  useEffect(() => {
+    if (!buyButton.current) return undefined;
+    const observer = new IntersectionObserver(([entry]) => setShowBar(!entry.isIntersecting));
+    observer.observe(buyButton.current);
+    return () => observer.disconnect();
+  }, [product]);
 
   if (!product) return null;
 
@@ -96,10 +108,23 @@ export default function ProductDetails() {
     }
   };
 
-  const allImages = product.images || [product.image];
+  const allImages = product.images?.length ? product.images : [product.image];
+  const cannotBuy = product.priceOnRelease || !product.inStock && !product.preorderAvailable && !isUnreleased;
+  const buyLabel = product.priceOnRelease ? 'Coming soon' : isUnreleased ? 'Add to Cart' : product.comingSoon && product.preorderAvailable ? 'Pre-Order' : product.inStock ? 'Add to Cart' : 'Out of Stock';
+  const needsSize = !selectedSize && product.sizes.length > 0 && product.sizes[0] !== 'coming soon';
+  // The bar at the bottom of a phone: go to the sizes first if none is chosen.
+  const buyFromBar = () => {
+    if (needsSize) document.getElementById('choose-size')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    handleAddToCart();
+  };
+  const swipe = event => {
+    if (swipeStart.current === null || allImages.length < 2) return;
+    const distance = swipeStart.current - event.changedTouches[0].clientX;
+    if (Math.abs(distance) > 45) setSelectedImageIndex(i => (i + (distance > 0 ? 1 : -1) + allImages.length) % allImages.length);
+  };
 
   return (
-    <div className="pt-32 pb-20 min-h-screen relative">
+    <div className="pdp pb-20 min-h-screen relative">
       {/* Customization Modal */}
       <AnimatePresence>
         {isModalOpen && (
@@ -153,7 +178,7 @@ export default function ProductDetails() {
           initial={{ opacity: 0, x: -10 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.4 }}
-          className="mb-8 flex items-center text-xs font-bold uppercase tracking-widest hover:text-gray-500 transition-colors"
+          className="pdp-back flex items-center text-xs font-bold uppercase tracking-widest hover:text-gray-500 transition-colors"
         >
           <ArrowLeft size={16} className="mr-2" /> Back
         </motion.button>
@@ -173,7 +198,9 @@ export default function ProductDetails() {
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.97 }}
                 transition={{ duration: 0.45, ease: 'easeInOut' }}
-                className="aspect-[3/4] bg-white overflow-hidden flex items-center justify-center"
+                className="pdp-photo aspect-[3/4] overflow-hidden flex items-center justify-center"
+                onTouchStart={e => { swipeStart.current = e.touches[0].clientX; }}
+                onTouchEnd={swipe}
               >
                 <img
                   src={allImages[selectedImageIndex] || product.image}
@@ -240,7 +267,7 @@ export default function ProductDetails() {
                   animate={{ y: '0%', opacity: 1 }}
                   transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1], delay: 0.05 }}
                 >
-                  {product.name}
+                  {product.collectionName || product.name}
                 </motion.h1>
               </div>
               <div className="overflow-hidden">
@@ -250,7 +277,7 @@ export default function ProductDetails() {
                   animate={{ y: '0%', opacity: 1 }}
                   transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1], delay: 0.15 }}
                 >
-                  {isUnreleased ? 'Price on Release' : `₦${Number(product.price).toLocaleString('en-NG')}`}
+                  {isUnreleased ? 'Price on release' : `₦${Number(product.price).toLocaleString('en-NG')}`}
                 </motion.p>
               </div>
             </div>
@@ -267,6 +294,98 @@ export default function ProductDetails() {
               </p>
             </motion.div>
 
+            {/* Sizes */}
+            {!product.priceOnRelease && <motion.div
+              initial={{ opacity: 0, y: 25 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1], delay: 0.42 }}
+            >
+              <h3 id="choose-size" className="text-xs font-bold uppercase tracking-widest mb-4 text-gray-900">Size</h3>
+              <div className="flex flex-wrap gap-3">
+                {product.sizes.map(size => (
+                  <button
+                    key={size}
+                    onClick={() => {
+                      setSelectedSize(size);
+                      setError('');
+                    }}
+                    className={`w-12 h-12 flex items-center justify-center border text-sm transition-all ${
+                      selectedSize === size
+                        ? 'border-black bg-black text-white'
+                        : 'border-gray-200 hover:border-black'
+                    }`}
+                  >
+                    {size}
+                  </button>
+                ))}
+              </div>
+              {error && <p className="text-red-500 text-xs mt-2">{error}</p>}
+            </motion.div>}
+
+            {/* Quantity */}
+            {!product.priceOnRelease && <motion.div
+              initial={{ opacity: 0, y: 25 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1], delay: 0.5 }}
+            >
+              <h3 className="text-xs font-bold uppercase tracking-widest mb-4 text-gray-900">Quantity</h3>
+              <div className="flex items-center border border-gray-200 w-32">
+                <button
+                  onClick={() => setQuantity(q => Math.max(1, q - 1))}
+                  className="w-10 h-10 flex items-center justify-center hover:bg-gray-50"
+                >
+                  <Minus size={16} />
+                </button>
+                <div className="flex-1 text-center text-sm">{quantity}</div>
+                <button
+                  onClick={() => setQuantity(q => q + 1)}
+                  className="w-10 h-10 flex items-center justify-center hover:bg-gray-50"
+                >
+                  <Plus size={16} />
+                </button>
+              </div>
+            </motion.div>}
+
+            {/* Alerts & CTA */}
+            <motion.div
+              className="space-y-4"
+              initial={{ opacity: 0, y: 25 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1], delay: 0.58 }}
+            >
+              {product.comingSoon && (
+                <div className="rounded-md bg-yellow-50 border border-yellow-200 p-3 text-xs text-yellow-800">
+                  This item is a new arrival. Pre-order now to reserve yours.
+                </div>
+              )}
+              {product.priceOnRelease && <p className="pdp-soon">This piece is not on sale yet. You can already try it on your character, and <Link to="/contact">ask us about the release</Link>.</p>}
+              {isUnreleased && !product.priceOnRelease && (
+                <div className="rounded-md bg-amber-50 border border-amber-300 p-4 text-sm text-amber-900 space-y-1">
+                  <p className="font-bold uppercase tracking-wide text-xs">⚠️ Unreleased Item</p>
+                  <p>This item is not yet in full production. You can still order it, but delivery may take <strong>1 week</strong> as it will be specially crafted for you. We appreciate your patience.</p>
+                </div>
+              )}
+              <button
+                ref={buyButton}
+                onClick={handleAddToCart}
+                disabled={cannotBuy}
+                className="w-full bg-black text-white py-4 text-sm font-bold uppercase tracking-widest hover:bg-gray-800 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed"
+              >
+                {buyLabel}
+              </button>
+              <Link to="/creatives" className="product-scan-strip">
+                <strong>This piece can open your page.</strong>
+                <span>Anyone who scans it sees your work and can hire you. How it works →</span>
+              </Link>
+            </motion.div>
+
+            {/* Garment Measurements + Size Guide */}
+            {product.collectionName ? <div className="border-t border-gray-100 pt-5 text-sm text-gray-600"><Link className="text-link" to="/size-guide">Size guide</Link><p className="mt-3">For help choosing your size, <Link className="underline" to="/contact">contact Twenty3</Link>.</p></div> : <GarmentMeasurements
+              product={product}
+              selectedSize={selectedSize}
+              onSelectSize={(size) => { setSelectedSize(size); setError(''); }}
+            />}
+
             <motion.div
               initial={{ opacity: 0, y: 25 }}
               animate={{ opacity: 1, y: 0 }}
@@ -279,12 +398,12 @@ export default function ProductDetails() {
               >
                 <Sparkles size={18} />
                 <span>
-                  <span className="block font-mono text-[9px] uppercase tracking-[0.18em] text-gray-400">AI Stylist</span>
-                  <span className="block attention-product text-base">Style this item</span>
+                  <span className="block font-mono text-[9px] uppercase tracking-[0.18em] text-gray-400">23 Studio</span>
+                  <span className="block attention-product text-base">{canWear(product.id) ? 'Try it on a character' : 'Open the studio'}</span>
                 </span>
               </Link>
               <Link
-                to={`/ai-studio?tryOn=${product.id}`}
+                to={`/stylist?tryOn=${product.id}`}
                 className="border border-black/10 px-4 py-4 flex items-center gap-3 hover:border-black transition-colors"
               >
                 <Camera size={18} />
@@ -363,102 +482,6 @@ export default function ProductDetails() {
               </motion.div>
             )}
 
-            {/* Sizes */}
-            <motion.div
-              initial={{ opacity: 0, y: 25 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1], delay: 0.42 }}
-            >
-              <h3 className="text-xs font-bold uppercase tracking-widest mb-4 text-gray-900">Size</h3>
-              <div className="flex flex-wrap gap-3">
-                {product.sizes.map(size => (
-                  <button
-                    key={size}
-                    onClick={() => {
-                      setSelectedSize(size);
-                      setError('');
-                    }}
-                    className={`w-12 h-12 flex items-center justify-center border text-sm transition-all ${
-                      selectedSize === size
-                        ? 'border-black bg-black text-white'
-                        : 'border-gray-200 hover:border-black'
-                    }`}
-                  >
-                    {size}
-                  </button>
-                ))}
-              </div>
-              {error && <p className="text-red-500 text-xs mt-2">{error}</p>}
-            </motion.div>
-
-            {/* Garment Measurements + Size Guide */}
-            {product.collectionName ? <div className="border-t border-gray-100 pt-5 text-sm text-gray-600"><Link className="text-link" to="/size-guide">Size guide</Link><p className="mt-3">For help choosing your size, <Link className="underline" to="/contact">contact Twenty3</Link>.</p></div> : <GarmentMeasurements
-              product={product}
-              selectedSize={selectedSize}
-              onSelectSize={(size) => { setSelectedSize(size); setError(''); }}
-            />}
-
-            {/* Quantity */}
-            <motion.div
-              initial={{ opacity: 0, y: 25 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1], delay: 0.5 }}
-            >
-              <h3 className="text-xs font-bold uppercase tracking-widest mb-4 text-gray-900">Quantity</h3>
-              <div className="flex items-center border border-gray-200 w-32">
-                <button
-                  onClick={() => setQuantity(q => Math.max(1, q - 1))}
-                  className="w-10 h-10 flex items-center justify-center hover:bg-gray-50"
-                >
-                  <Minus size={16} />
-                </button>
-                <div className="flex-1 text-center text-sm">{quantity}</div>
-                <button
-                  onClick={() => setQuantity(q => q + 1)}
-                  className="w-10 h-10 flex items-center justify-center hover:bg-gray-50"
-                >
-                  <Plus size={16} />
-                </button>
-              </div>
-            </motion.div>
-
-            {/* Alerts & CTA */}
-            <motion.div
-              className="space-y-4"
-              initial={{ opacity: 0, y: 25 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1], delay: 0.58 }}
-            >
-              {product.comingSoon && (
-                <div className="rounded-md bg-yellow-50 border border-yellow-200 p-3 text-xs text-yellow-800">
-                  This item is a new arrival. Pre-order now to reserve yours.
-                </div>
-              )}
-              {isUnreleased && (
-                <div className="rounded-md bg-amber-50 border border-amber-300 p-4 text-sm text-amber-900 space-y-1">
-                  <p className="font-bold uppercase tracking-wide text-xs">⚠️ Unreleased Item</p>
-                  <p>This item is not yet in full production. You can still order it, but delivery may take <strong>1 week</strong> as it will be specially crafted for you. We appreciate your patience.</p>
-                </div>
-              )}
-              <button
-                onClick={handleAddToCart}
-                disabled={(!product.inStock && !product.preorderAvailable) && !isUnreleased}
-                className="w-full bg-black text-white py-4 text-sm font-bold uppercase tracking-widest hover:bg-gray-800 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed"
-              >
-                {isUnreleased
-                  ? 'Add to Cart'
-                  : product.comingSoon && product.preorderAvailable
-                    ? 'Pre-Order'
-                    : product.inStock
-                      ? 'Add to Cart'
-                      : 'Out of Stock'}
-              </button>
-              <Link to="/creatives" className="product-scan-strip">
-                <strong>This piece can open your page.</strong>
-                <span>Anyone who scans it sees your work and can hire you. How it works →</span>
-              </Link>
-            </motion.div>
-
             {/* Additional Info */}
             <motion.div
               className="pt-8 border-t border-gray-200 space-y-4"
@@ -477,6 +500,10 @@ export default function ProductDetails() {
             </motion.div>
           </motion.div>
         </div>
+      </div>
+      <div className={`buybar ${showBar ? 'is-shown' : ''}`} inert={!showBar}>
+        <div><strong>{product.collectionName || product.name}</strong><span>{isUnreleased ? 'Price on release' : `₦${Number(product.price).toLocaleString('en-NG')}`}{selectedSize && ` · Size ${selectedSize}`}</span></div>
+        <button onClick={buyFromBar} disabled={cannotBuy}>{needsSize && !cannotBuy ? 'Choose size' : buyLabel}</button>
       </div>
     </div>
   );

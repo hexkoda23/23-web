@@ -4,6 +4,7 @@ import { AnimatePresence } from 'framer-motion';
 import { X, Send } from 'lucide-react';
 import { askGroq } from '../lib/ai';
 import { PRODUCTS } from '../data/products';
+import { priceLabel } from '../lib/price';
 import { inferColorTags, inferFunctionalCategory, inferStyleTags } from '../lib/styleEngine';
 import { BRAND_FACTS } from '../data/brandFacts.js';
 
@@ -12,7 +13,7 @@ const INSTAGRAM_URL = 'https://www.instagram.com/twentythreepreppy?igsh=MXZnY3My
 
 // Matches external URLs (without trailing punctuation), internal product /
 // shop routes, and the brand IG handle so every reference renders clickable.
-const LINK_PATTERN = /(https?:\/\/[^\s]*[^\s.,!?)]|\/product\/[a-zA-Z0-9-]+|\/(?:shop|ai-studio|lookbook|outfit-generator)\b|@twentythreepreppy)/g;
+const LINK_PATTERN = /(https?:\/\/[^\s]*[^\s.,!?)]|\/product\/[a-zA-Z0-9-]+|\/(?:shop|ai-studio|lookbook|stylist)\b|@twentythreepreppy)/g;
 
 const KNOWLEDGE_MODULES = import.meta.glob('../data/knowledge/*.txt', {
   query: '?raw',
@@ -90,10 +91,6 @@ function tokenize(value) {
   return normalizeText(value)
     .split(/\s+/)
     .filter(term => term.length > 1 && !STOP_WORDS.has(term));
-}
-
-function formatMoney(value) {
-  return `NGN ${Number(value || 0).toLocaleString('en-NG')}`;
 }
 
 function detectIntent(query, history = []) {
@@ -252,7 +249,7 @@ function createProductDocs() {
       const colors = inferColorTags(product);
       const styles = inferStyleTags(product);
       const sizes = product.sizes?.join(', ') || 'Ask for size availability';
-      const status = product.inStock ? 'in stock' : product.comingSoon ? 'coming soon' : 'sold out';
+      const status = product.inStock ? 'in stock' : product.priceOnRelease ? 'unreleased, not on sale yet' : product.comingSoon ? 'coming soon' : 'sold out';
       const text = [
         product.id,
         product.name,
@@ -265,7 +262,7 @@ function createProductDocs() {
         styles.join(' '),
         sizes,
         status,
-        formatMoney(product.price),
+        priceLabel(product),
       ].filter(Boolean).join(' ');
 
       return {
@@ -274,7 +271,7 @@ function createProductDocs() {
         intent: 'product',
         product,
         title: product.name,
-        answer: `${product.name} costs ${formatMoney(product.price)}. Category: ${category}. Sizes: ${sizes}. Status: ${status}. ${product.description || ''}`.trim(),
+        answer: `${product.name}: ${priceLabel(product)}. Category: ${category}. Sizes: ${sizes}. Status: ${status}. ${product.description || ''}`.trim(),
         text,
         keywords: tokenize(text),
         category,
@@ -365,8 +362,8 @@ function formatProductDetails(productDocs, limit = 3) {
   return productDocs.slice(0, limit).map((doc, index) => {
     const product = doc.product;
     const sizes = product.sizes?.join(', ') || 'Ask for size availability';
-    const status = product.inStock ? 'in stock' : product.comingSoon ? 'coming soon' : 'sold out';
-    return `${index + 1}. ${product.name} - ${formatMoney(product.price)}. Sizes: ${sizes}. Status: ${status}. ${product.description || ''} View: /product/${product.id}`;
+    const status = product.inStock ? 'in stock' : product.priceOnRelease ? 'unreleased, not on sale yet' : product.comingSoon ? 'coming soon' : 'sold out';
+    return `${index + 1}. ${product.name} - ${priceLabel(product)}. Sizes: ${sizes}. Status: ${status}. ${product.description || ''} View: /product/${product.id}`;
   }).join('\n');
 }
 
@@ -397,10 +394,10 @@ function buildStyleAnswer(productDocs) {
   if (!picks.length) return null;
 
   const lines = picks.map((doc, index) => (
-    `${index + 1}. ${doc.product.name} — ${formatMoney(doc.product.price)} · /product/${doc.product.id}`
+    `${index + 1}. ${doc.product.name} — ${priceLabel(doc.product)} · /product/${doc.product.id}`
   )).join('\n');
 
-  return `Here are the strongest fits to buy right now:\n\n${lines}\n\nTap any link to open the piece. Want a full look built around one? Try the stylist at /ai-studio, or message us on WhatsApp: ${WHATSAPP_URL}`;
+  return `Here are the strongest fits to buy right now:\n\n${lines}\n\nTap any link to open the piece. Want a full look built around one? Try it on a character at /ai-studio, or message us on WhatsApp: ${WHATSAPP_URL}`;
 }
 
 function buildDirectAnswer(query, intent, rankedDocs, history) {
@@ -482,7 +479,7 @@ function formatContextForAI(rankedDocs) {
       return [
         `TYPE: Product`,
         `NAME: ${doc.product.name}`,
-        `PRICE: ${formatMoney(doc.product.price)}`,
+        `PRICE: ${priceLabel(doc.product)}`,
         `CATEGORY: ${doc.category}`,
         `SIZES: ${doc.product.sizes?.join(', ') || 'Ask for availability'}`,
         `STATUS: ${doc.status}`,
@@ -569,8 +566,8 @@ export default function ChatBot() {
           </Link>
         );
       }
-      if (/^\/(shop|ai-studio|lookbook|outfit-generator)$/.test(part)) {
-        const labels = { '/shop': 'the Shop', '/ai-studio': 'the AI Studio', '/lookbook': 'the Lookbook', '/outfit-generator': 'the Outfit Generator' };
+      if (/^\/(shop|ai-studio|lookbook|stylist)$/.test(part)) {
+        const labels = { '/shop': 'the Shop', '/ai-studio': 'the 23 Studio', '/lookbook': 'the Lookbook', '/stylist': 'the Stylist' };
         return (
           <Link key={index} to={part} onClick={() => setIsOpen(false)} className="font-bold underline underline-offset-2 hover:text-black/60">
             {labels[part]} ↗

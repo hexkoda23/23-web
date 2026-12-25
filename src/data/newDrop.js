@@ -1,3 +1,5 @@
+import { WRAP_JACKETS } from './drop26.js';
+
 const root = '/wardrobe/new-drop';
 const shared = { category: 'new', isNew: true, inStock: true, sizes: ['S', 'M', 'L', 'XL'], functionalCategory: 'tops' };
 
@@ -23,5 +25,6 @@ export const NEW_DROP_PRODUCTS = [
 ];
 
 export const NEW_DROP_GROUPS = [
+  { id: 'wrap-jacket', title: 'The Wrap Jacket', subtitle: 'Leather, in four colours.', image: '/wardrobe/drop-26/wrap-orange-front.webp', products: WRAP_JACKETS },
   { id: '23-raglan-drop', title: 'The 23 Raglan', subtitle: 'Three colors. One unmistakable signature.', image: `${root}/raglan-collection.jpg`, products: NEW_DROP_PRODUCTS.filter(p => p.variantGroup === '23-raglan-drop') },
 ];

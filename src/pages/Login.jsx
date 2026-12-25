@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate, Link, useLocation } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
+import { afterSignIn } from "../lib/character";
 import PageTransition from "../components/PageTransition.jsx";
 
 function Login() {
@@ -47,9 +48,8 @@ function Login() {
 
     try {
       setLoading(true);
-      await login(email, password);
-      
-      navigate(redirectPath);
+      const user = await login(email, password);
+      navigate(await afterSignIn(user, redirectPath), { replace: true });
     } catch (error) {
       console.error("Login error:", error);
       if (error.code === "auth/user-not-found") {
@@ -86,7 +86,7 @@ function Login() {
               <p className="text-xs uppercase tracking-[0.35em] text-gray-300">Welcome Back</p>
               <h2 className="text-3xl md:text-4xl font-bold tracking-tighter uppercase">Login</h2>
               <p className="text-xs leading-relaxed text-gray-300">
-                Sign in to access your personalized outfit generator and wardrobe management.
+                {redirectPath.startsWith('/ai-studio') ? 'Log in first. Then choose your character and dress them in Twenty3.' : 'Log in, choose your character, and pick up where you left off.'}
               </p>
             </div>
 

@@ -7,7 +7,7 @@ export default function ProtectedRoute({ children }) {
   if (loading) return <p className="p-12 text-center">Checking your account…</p>;
 
   if (!currentUser) {
-    return <Navigate to={`/login?redirect=${encodeURIComponent(location.pathname)}`} replace />;
+    return <Navigate to={`/login?redirect=${encodeURIComponent(location.pathname + location.search)}`} replace />;
   }
 
   return children;

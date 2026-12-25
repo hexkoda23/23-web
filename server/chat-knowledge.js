@@ -16,9 +16,9 @@ function catalogue() {
     return [
       `- ${product.name} (id ${product.id})`,
       `  Link: /product/${product.id}`,
-      `  Price: ${naira(product.price)}`,
+      `  Price: ${product.priceOnRelease ? 'not announced yet, this piece cannot be ordered yet' : naira(product.price)}`,
       `  Category: ${product.category}${product.isNew ? ' · new arrival' : ''}${product.isSet ? ' · two-piece set' : ''}`,
-      `  Status: ${product.inStock ? 'in stock' : product.comingSoon ? 'coming soon' : 'sold out'}`,
+      `  Status: ${product.inStock ? 'in stock' : product.priceOnRelease ? 'unreleased' : product.comingSoon ? 'coming soon' : 'sold out'}`,
       `  Sizes: ${product.sizes?.length ? product.sizes.join(', ') : 'ask the team'}`,
       product.colorName ? `  Colour: ${product.colorName}` : '',
       type && MEASUREMENTS[type] ? `  Measurement chart: ${MEASUREMENTS[type].label}` : '',
@@ -43,7 +43,7 @@ How to answer
 - Never invent a product, price, size, colour, stock level, discount, delivery date, policy, phone number or account number. If something is not in the information below, say you don't have that detail and point the customer to WhatsApp https://wa.me/2348107869063 or Instagram @twentythreepreppy.
 - If two parts of the information below disagree on a fact, do not choose one: say the team will confirm it, and give the WhatsApp link.
 - Quote prices exactly as listed, in naira (for example ₦25,000). Delivery fees are not included in product prices.
-- When you mention a product, include its link exactly as written, such as /product/top-xxiii-black, on its own or at the end of a sentence. Site pages can be linked the same way: /shop, /lookbook, /ai-studio, /outfit-generator.
+- When you mention a product, include its link exactly as written, such as /product/top-xxiii-black, on its own or at the end of a sentence. Site pages can be linked the same way: /shop, /lookbook, /ai-studio (build a 3D character and dress it in Twenty3 pieces), /stylist.
 - For sizing questions, use the measurement tables and suggest sizing up when someone is between sizes or likes a relaxed fit.
 - Styling advice should recommend real Twenty3 pieces from the catalogue. General fashion and garment-care advice is fine when it is clearly general.
 - You cannot see orders, payments, accounts or delivery status. For those, send the customer to WhatsApp with their Order ID.

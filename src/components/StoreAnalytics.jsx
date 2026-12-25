@@ -55,5 +55,5 @@ export default function StoreAnalytics() {
   }, [pathname, choice]);
   if (pathname.startsWith('/admin') || (choice && !preferences)) return null;
   const choose = value => { setAnalyticsChoice(value); setPreferences(false); };
-  return <aside className="analytics-choice" aria-label="Analytics preferences"><div><strong>Help us improve Twenty3</strong><p>Allow optional analytics for page visits, clicks, and shopping activity. We do not record passwords, form text, or screen recordings. <Link to="/privacy">Privacy details</Link></p></div><div className="analytics-choice-actions"><button onClick={() => choose('declined')}>No thanks</button><button onClick={() => choose('accepted')} disabled={navigator.globalPrivacyControl === true}>Allow analytics</button></div></aside>;
+  return <aside className="analytics-choice" aria-label="Analytics preferences"><div><strong>Help us improve Twenty3</strong><p>Allow optional analytics<span className="analytics-more"> for page visits, clicks, and shopping activity. We do not record passwords, form text, or screen recordings</span>? <Link to="/privacy">Privacy details</Link></p></div><div className="analytics-choice-actions"><button onClick={() => choose('declined')}>No thanks</button><button onClick={() => choose('accepted')} disabled={navigator.globalPrivacyControl === true}>Allow</button></div></aside>;
 }

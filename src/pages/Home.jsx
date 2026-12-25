@@ -1,72 +1,61 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, ArrowDown, ArrowUpRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import ProductCard from '../components/ProductCard';
 import { PRODUCTS } from '../data/products';
+import HangingRail from '../components/HangingRail';
+import WrapJacket from '../components/WrapJacket';
+import PlayerTeaser from '../components/PlayerTeaser';
+import { SCRIPT_CAPSULE } from '../data/drop26';
+import { Cover, Looks } from '../components/Editorial';
 import NewDropPopup from '../components/NewDropPopup';
 import ScanFilm from '../components/ScanFilm';
 import ParticleScatter from '../components/ParticleScatter';
-import GravityPoster from '../components/GravityPoster';
 import * as QRCode from 'qrcode';
 import { SAMPLE_PROFILE } from '../../server/profile-model';
 
-const pick = ids => ids.map(id => PRODUCTS.find(p => p.id === id)).filter(Boolean);
-const arrivals = pick(['top-raglan-green', 'top-xxiii-black', 'top-21', 'top-30']);
-const unreleased = pick(['acc-5', 'top-29', 'gym-1', 'top-8']);
-const bestsellers = PRODUCTS.filter(p => p.inStock && !p.hidden && !p.collectionName).slice(2, 8);
 
-// The landing hero is a gravity page laid over the two campaign portraits:
-// the headline and stickers let go and pile up on the floor, ready to throw.
-const heroSize = 'clamp(66px, min(15vw, 24svh), 250px)';
-const heroWord = { fontSize: heroSize };
-// On phones the headline sits a little higher, and the former hero's lines and
-// buttons hang below it in a chain, so short screens never overlap them.
-const phoneOnly = amount => `clamp(0%, (640px - 100vw) * 100, ${amount})`;
-const heroTop = `(40% - ${phoneOnly('6%')})`;
-const belowHeadline = gap => `calc(${heroTop} + 1.9 * ${heroSize} + ${gap})`;
-const heroItems = [
-  { id: 'eyebrow', kind: 'label phone', text: 'The Twenty3 collection · 2026', x: '4%', y: `calc(${heroTop} - 34px)` },
-  { id: 'wear', kind: 'word', text: 'Wear', x: '4%', y: `calc${heroTop}`, angle: -2, style: heroWord },
-  { id: 'your', kind: 'word', text: 'your', x: `calc(4% + 2.3 * ${heroSize})`, y: `calc${heroTop}`, angle: 1.5, style: heroWord },
-  { id: 'world', kind: 'word sun', text: 'world.', x: '4%', y: `calc(${heroTop} + 0.98 * ${heroSize})`, angle: -1, style: heroWord },
-  { id: 'tagline', kind: 'pill serif phone', shape: 'pill', text: 'Your work, on your back.', x: '4%', y: belowHeadline('16px'), angle: -3 },
-  { id: 'shop', kind: 'btn light phone', text: 'Shop the collection', href: '/shop', x: '4%', y: belowHeadline('78px'), angle: -2 },
-  { id: 'fit', kind: 'btn line phone', text: 'Find your 23 fit', href: '/ai-studio', x: '4%', y: belowHeadline('134px'), angle: 2 },
-  { id: 'discover', kind: 'link phone', text: 'Discover Twenty3 ↓', href: '#how-it-works', x: '4%', y: belowHeadline('192px') },
-  { id: 'lagos', kind: 'pill desk', shape: 'pill', text: 'Made in Lagos', x: '64%', y: '30%', angle: 8 },
-  { id: 'back', kind: 'pill serif desk', shape: 'pill', text: 'Your work, on your back.', x: '58%', y: '60%', angle: -5 },
-  { id: 'price', kind: 'sticker sun', shape: 'round', text: 'From ₦25k', x: 'calc(95% - clamp(96px, 10vw, 156px))', y: `calc(42% + ${phoneOnly('24%')})`, angle: 12 },
-  { id: 'scan', kind: 'pill ink', shape: 'pill', text: 'Scan me →', x: 'min(72%, calc(100% - 170px))', y: '80%', angle: -9 },
-  { id: 'year', kind: 'sticker desk', shape: 'round', text: '2026', x: '47%', y: '22%', angle: -14 },
-  { id: 'tee', kind: 'product desk', image: '/wardrobe/23x23white.jpg', x: '84%', y: '64%', angle: 7 },
-];
-
+// Phones show one portrait; from tablets up the second one sits beside it.
 function Hero() {
   return (
-    <GravityPoster
-      className="ghero"
-      heading="h1"
-      title="Wear your world."
-      items={heroItems}
-      wait={3400}
-      onIntent
-      backdrop={(
-        <div className="ghero-photos">
-          <img src="/lookbook/JF-11.JPG" alt="" fetchPriority="high" />
-          <img src="/lookbook/6.jpg" alt="" fetchPriority="high" />
-          <div className="ghero-shade" />
+    <section className="hero">
+      <div className="hero-photos">
+        <img src="/lookbook/web/JF-11.jpg" alt="A Twenty3 wearer in the red 23 polo, pointing at the camera" fetchPriority="high" />
+        <div className="hero-cycle">
+          <img src="/lookbook/web/6.jpg" alt="A Twenty3 wearer in the black 23 shirt with a scannable code" loading="lazy" />
+          <img src="/lookbook/web/16.jpg" alt="A Twenty3 wearer in The Scarlet" loading="lazy" />
+          <img src="/lookbook/web/13.jpg" alt="A Twenty3 wearer in The Ashante" loading="lazy" />
         </div>
-      )}
-      controls={false}
-    />
+      </div>
+      <div className="hero-copy">
+        <p className="eyebrow">The Twenty3 collection · 2026</p>
+        <h1>Wear your <em>world.</em></h1>
+        <p className="hero-line">Your work, on your back.</p>
+        <div className="hero-actions">
+          <Link to="/shop" className="btn btn--sun">Shop the collection</Link>
+          <Link to="/ai-studio" className="btn btn--line-light">Dress a character</Link>
+        </div>
+        <a href="#how-it-works" className="hero-discover">Discover Twenty3 ↓</a>
+      </div>
+    </section>
   );
 }
 
-function Collection({ label, title, products, to }) {
+// A product row. "rail" makes it a side-swiping row with arrows on desktop;
+// otherwise it is a grid, two across on phones.
+function Collection({ label, title, products, to, rail }) {
+  const row = useRef(null);
+  const move = direction => row.current.scrollBy({ left: direction * row.current.clientWidth * 0.8, behavior: 'smooth' });
   return (
     <section className="home-collection">
-      <div className="section-head"><p className="eyebrow">{label}</p><h2>{title}</h2><Link className="text-link" to={to}>Discover the collection <ArrowUpRight size={12} /></Link></div>
-      <div className="home-product-grid">{products.map(product => <ProductCard key={product.id} product={product} />)}</div>
+      <div className="section-head">
+        <div><p className="eyebrow">{label}</p><h2>{title}</h2></div>
+        <div className="section-tools">
+          {to && <Link className="text-link" to={to}>View all <ArrowUpRight size={13} /></Link>}
+          {rail && <div className="carousel-controls"><button aria-label={`Previous, ${title}`} onClick={() => move(-1)}><ArrowLeft size={18} strokeWidth={1.4} /></button><button aria-label={`Next, ${title}`} onClick={() => move(1)}><ArrowRight size={18} strokeWidth={1.4} /></button></div>}
+        </div>
+      </div>
+      <div ref={row} className={rail ? 'rail' : 'home-product-grid'}>{products.map(product => <ProductCard key={product.id} product={product} />)}</div>
     </section>
   );
 }
@@ -89,14 +78,20 @@ function Scatter() {
   );
 }
 
-// Real wearers the owner has approved come first; the lookbook fills the rest.
+// Two rows of real wearers drifting past each other. People the owner has
+// approved come first; the lookbook fills the rest.
+const WALL = [['JF-10', '6', 'JF-19', '3', 'JF-13', '9', 'JF-24', '11'], ['JF-15', '7', 'JF-12', '1', 'JF-20', '2', 'JF-6', '5']];
 function Community() {
   const [people, setPeople] = useState([]);
   useEffect(() => {
     fetch('/api/community').then(response => response.ok ? response.json() : { people: [] }).then(result => setPeople(result.people || [])).catch(() => {});
   }, []);
-  const fill = ['1.jpg', '6.jpg', 'JF-15.JPG', 'JF-1.JPG'].slice(0, Math.max(0, 4 - people.length));
-  return <section className="community-story"><div className="section-head"><p className="eyebrow">From Lagos to the world</p><h2>The community</h2><Link to="/creatives" className="text-link">Join the First 23 <ArrowUpRight size={12} /></Link></div><div className="community-grid">{people.slice(0, 4).map(person => <Link key={person.id} to={`/profile/${person.id}`}><img src={person.image} alt={person.name} loading="lazy" /><span><strong>{person.name}</strong>{[person.craft, person.city].filter(Boolean).join(' · ')}</span></Link>)}{fill.map(src => <Link key={src} to="/lookbook"><img src={`/lookbook/${src}`} alt="Style from the Twenty3 community" loading="lazy" /></Link>)}</div></section>;
+  return <section className="community-story"><div className="section-head"><div><p className="eyebrow">From Lagos to the world</p><h2>The community</h2></div><Link to="/lookbook" className="text-link">Lookbook <ArrowUpRight size={13} /></Link></div>
+    <div className="wall">{WALL.map((looks, row) => <div key={row} className="wall-row"><div className="wall-track">{[0, 1].map(copy => <div key={copy} className="wall-set" aria-hidden={copy === 1 || undefined}>
+      {people.filter((_, i) => i % 2 === row).map(person => <Link key={person.id} to={`/profile/${person.id}`} tabIndex={copy ? -1 : undefined}><img src={person.image} alt={person.name} loading="lazy" /><span><strong>{person.name}</strong>{[person.craft, person.city].filter(Boolean).join(' · ')}</span></Link>)}
+      {looks.map(look => <Link key={look} to="/lookbook" tabIndex={copy ? -1 : undefined}><img src={`/lookbook/sm/${look}.jpg`} alt="A Twenty3 wearer" loading="lazy" /></Link>)}
+    </div>)}</div></div>)}</div>
+  </section>;
 }
 
 // The scan section: a real, working code built from points of light. Move
@@ -137,47 +132,35 @@ function ScanDemo() {
   );
 }
 
-const word = { fontSize: 'clamp(64px, 14vw, 236px)' };
-const posterItems = [
-  { id: 'join', kind: 'word', text: 'Join', x: '4%', y: '37%', style: word },
-  { id: 'the', kind: 'word', text: 'the', x: 'max(37%, calc(4% + 2.3 * clamp(64px, 14vw, 236px)))', y: '37%', angle: 2, style: word },
-  { id: 'first', kind: 'word', text: 'First', x: '4%', y: 'calc(37% + min(13vw, 220px))', style: word },
-  { id: '23', kind: 'word sun', text: '23', x: '44%', y: 'calc(37% + min(13vw, 220px))', angle: -3, style: word },
-  { id: 'spots', kind: 'sticker sun burst', shape: 'round', text: '23 spots', x: 'calc(80% - clamp(0%, (640px - 100vw) * 100, 72%))', y: 'calc(20% + clamp(0%, (640px - 100vw) * 100, 32%))', angle: -12 },
-  { id: 'lagos', kind: 'pill desk wide', shape: 'pill', text: 'Made in Lagos', x: '52%', y: '17%', angle: -7 },
-  { id: 'scan', kind: 'pill ink', shape: 'pill', text: 'Scan me →', x: '64%', y: '60%', angle: 8 },
-  { id: 'world', kind: 'pill serif desk wide', shape: 'pill', text: 'Wear your world', x: '60%', y: '5%', angle: -4 },
-  { id: 'pola', kind: 'photo', image: '/lookbook/JF-1.JPG', caption: 'First 23 · No. 01', x: 'calc(62% - clamp(0%, (640px - 100vw) * 100, 56%))', y: 'calc(28% + clamp(0%, (640px - 100vw) * 100, 36%))', angle: 6 },
-  { id: 'pola-2', kind: 'photo desk wide', image: '/lookbook/JF-15.JPG', caption: 'Studio, Lagos', x: '34%', y: '6%', angle: -7 },
-  { id: 'tee', kind: 'product', image: '/wardrobe/23x23white.jpg', x: 'min(82%, calc(100% - 130px))', y: '44%', angle: 6 },
-  { id: 'raglan', kind: 'product', image: '/wardrobe/new-drop/raglan-red-front.jpg', x: 'min(72%, calc(100% - 130px))', y: '72%', angle: -8 },
-  { id: 'stitched', kind: 'card', text: <><b>Stitched identity</b>One code, one owner.</>, x: '6%', y: '80%', angle: -3 },
-  { id: 'meet', kind: 'card ink', text: <><b>Scan to meet me</b>Any phone camera reads it.</>, x: '40%', y: '82%', angle: 4 },
-  { id: 'price', kind: 'sticker', shape: 'round', text: '₦25k', x: 'min(90%, calc(100% - 112px))', y: '78%', angle: 14 },
-];
+function Join() {
+  return (
+    <section className="join">
+      <div className="join-photos" aria-hidden="true"><span><img src="/lookbook/web/JF-14.jpg" alt="" loading="lazy" /></span><span><img src="/lookbook/web/JF-5.jpg" alt="" loading="lazy" /></span></div>
+      <div className="join-copy">
+        <p className="eyebrow">Exclusive access · Applications open</p>
+        <h2>Join the <em>First 23.</em></h2>
+        <p>Twenty-three creatives. One code each, stitched to their name. Be part of the next chapter.</p>
+        <div className="rh-actions"><Link to="/signup" className="btn btn--ink">Join Twenty3</Link><Link to="/creatives" className="btn btn--line">For creatives</Link></div>
+      </div>
+    </section>
+  );
+}
 
 export default function Home() {
-  const carousel = useRef(null);
   return (
     <div className="home">
       <NewDropPopup />
       <Hero />
+      <div id="new-arrivals"><HangingRail /></div>
+      <WrapJacket />
+      <Cover />
+      <Looks />
       <ScanDemo />
-      <div id="new-arrivals"><Collection label="A new chapter" title="New arrivals" products={arrivals} to="/shop?category=new" /></div>
+      <PlayerTeaser />
+      <Collection rail label="Unreleased" title="The Script capsule" products={SCRIPT_CAPSULE} to="/shop?category=unreleased" />
       <Scatter />
-      <Collection label="An exclusive first look" title="Unreleased" products={unreleased} to="/shop?category=unreleased" />
-      <section className="home-collection trending-section">
-        <div className="section-head"><p className="eyebrow">The pieces you return to</p><h2>Trending now</h2><div className="carousel-controls"><button aria-label="Previous products" onClick={() => carousel.current.scrollBy({ left: -carousel.current.clientWidth, behavior: 'smooth' })}><ArrowLeft size={18} strokeWidth={1.4} /></button><button aria-label="Next products" onClick={() => carousel.current.scrollBy({ left: carousel.current.clientWidth, behavior: 'smooth' })}><ArrowRight size={18} strokeWidth={1.4} /></button></div></div>
-        <div ref={carousel} className="trending-carousel">{bestsellers.map(product => <ProductCard key={product.id} product={product} />)}</div>
-      </section>
-      <section className="studio-story"><img src="/lookbook/18.jpg" alt="Twenty3 styling inspiration" loading="lazy" /><div className="studio-shade" /><div className="studio-caption"><p className="eyebrow">Atelier intelligence</p><h2>Your style.<br /><em>A new perspective.</em></h2><p>Discover outfits from the Twenty3 catalogue, try pieces on your own photo, and find a style that is entirely yours.</p><div className="rh-actions"><Link to="/ai-studio" className="btn btn--sun">Explore 23 AI Studio</Link><Link to="/outfit-generator" className="btn btn--line-light">Generate an outfit</Link></div></div></section>
       <Community />
-      <GravityPoster className="gravity--join" title="Join the First 23" items={posterItems}>
-        <p className="eyebrow">Exclusive access · Applications open</p>
-        <p className="gravity-lede">Be part of the next chapter. Grab anything, throw it around.</p>
-        <ul className="sr-only"><li>Stitched identity: one code, one owner.</li><li>Scan to meet me: any phone camera reads it.</li><li>Twenty3 pieces are made in Lagos and start at ₦25,000.</li></ul>
-        <div className="rh-actions"><Link to="/signup" className="btn btn--ink">Join Twenty3</Link><Link to="/creatives" className="btn btn--line">For creatives</Link></div>
-      </GravityPoster>
+      <Join />
     </div>
   );
 }

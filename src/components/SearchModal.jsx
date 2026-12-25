@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X, Search } from 'lucide-react';
 import { PRODUCTS } from '../data/products';
+import { priceLabel } from '../lib/price';
 import { Link } from 'react-router-dom';
 
 export default function SearchModal({ open, onClose }) {
@@ -79,7 +80,7 @@ export default function SearchModal({ open, onClose }) {
                       <p className="text-sm font-medium uppercase tracking-wide">{item.name}</p>
                       <p className="text-xs text-gray-500 capitalize">{item.category}</p>
                     </div>
-                    <div className="text-sm font-medium">₦{Number(item.price).toLocaleString('en-NG')}</div>
+                    <div className="text-sm font-medium">{priceLabel(item)}</div>
                   </Link>
                 ))}
               </div>

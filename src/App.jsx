@@ -1,7 +1,8 @@
-import { Routes, Route, useLocation } from 'react-router-dom';
-import { useEffect, useState } from 'react';
+import { Navigate, Routes, Route, useLocation } from 'react-router-dom';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
+import TabBar from './components/TabBar';
 import Home from './pages/Home';
 import Shop from './pages/Shop';
 import ProductDetails from './pages/ProductDetails';
@@ -9,7 +10,6 @@ import Cart from './pages/Cart';
 import FAQ from './pages/FAQ';
 import About from './pages/About';
 import Contact from './pages/Contact';
-import OutfitGenerator from './pages/OutfitGenerator';
 import AIStudio from './pages/AIStudio';
 import Login from './pages/Login';
 import Signup from './pages/SignUp';
@@ -30,6 +30,9 @@ import GrowthAdmin from './pages/GrowthAdmin';
 import StoreAnalytics from './components/StoreAnalytics';
 import Privacy from './pages/Privacy';
 
+// The 3D studio is large, so only people who open it download it.
+const AvatarStudio = lazy(() => import('./pages/AvatarStudio'));
+
 // ScrollToTop component
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -45,7 +48,7 @@ function App() {
   const [isLoading, setIsLoading] = useState(true);
   const location = useLocation();
   const isDarkPage = ['/', '/lookbook'].includes(location.pathname);
-  const hideChat = location.pathname === '/ai-studio' || location.pathname.startsWith('/admin') || location.pathname.startsWith('/profile');
+  const hideChat = ['/ai-studio', '/stylist'].includes(location.pathname) || location.pathname.startsWith('/admin') || location.pathname.startsWith('/profile');
 
   return (
     <CartProvider>
@@ -67,8 +70,9 @@ function App() {
             <Route path="/about" element={<About />} />
             <Route path="/creatives" element={<Creatives />} />
             <Route path="/contact" element={<Contact />} />
-            <Route path="/outfit-generator" element={<OutfitGenerator />} />
-            <Route path="/ai-studio" element={<AIStudio />} />
+            <Route path="/outfit-generator" element={<Navigate to="/ai-studio" replace />} />
+            <Route path="/ai-studio" element={<ProtectedRoute><Suspense fallback={<div className="av-loading" role="status">Setting the stage</div>}><AvatarStudio key={location.search} /></Suspense></ProtectedRoute>} />
+            <Route path="/stylist" element={<AIStudio />} />
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
             <Route path="/account" element={<Account />} />
@@ -84,6 +88,7 @@ function App() {
           </Routes>
         </main>
         <Footer />
+        <TabBar />
         {!hideChat && <ChatBot />}
       </div>
     </CartProvider>

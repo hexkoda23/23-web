@@ -1,8 +1,11 @@
 
 import { NEW_DROP_PRODUCTS } from './newDrop.js';
+import { WRAP_JACKETS, SCRIPT_CAPSULE } from './drop26.js';
 
 export const PRODUCTS = [
+  ...WRAP_JACKETS,
   ...NEW_DROP_PRODUCTS,
+  ...SCRIPT_CAPSULE,
   {
     id: "top-xxiii-black",
     name: "The Eclipse",

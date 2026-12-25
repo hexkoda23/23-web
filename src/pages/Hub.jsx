@@ -97,7 +97,7 @@ function Hub() {
             <motion.button
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
-              onClick={() => handleNavigation("/outfit-generator")}
+              onClick={() => handleNavigation("/ai-studio")}
               className="group relative flex flex-col items-center gap-6 rounded-3xl border border-neutral-800 bg-neutral-950 p-8 text-center transition-all duration-300 hover:border-neutral-300 hover:bg-neutral-900"
             >
               <div className="text-4xl">📅</div>

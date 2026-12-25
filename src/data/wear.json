@@ -1,0 +1,326 @@
+{
+ "top-raglan-green": {
+  "front": "/avatar/top-raglan-green-f.webp",
+  "back": "/avatar/top-raglan-green-b.webp",
+  "color": "#e0e1e0",
+  "sleeve": "#4e895b"
+ },
+ "top-raglan-black": {
+  "front": "/avatar/top-raglan-black-f.webp",
+  "back": "/avatar/top-raglan-black-b.webp",
+  "color": "#dedede",
+  "sleeve": "#252525"
+ },
+ "top-raglan-red": {
+  "front": "/avatar/top-raglan-red-f.webp",
+  "back": "/avatar/top-raglan-red-b.webp",
+  "color": "#e0dfdf",
+  "sleeve": "#bd3736"
+ },
+ "top-xxiii-black": {
+  "front": "/avatar/top-xxiii-black-f.webp",
+  "back": null,
+  "color": "#1e1c1c",
+  "sleeve": "#191919"
+ },
+ "top-xxiii-white": {
+  "front": "/avatar/top-xxiii-white-f.webp",
+  "back": null,
+  "color": "#e0dede",
+  "sleeve": "#dfdfdf"
+ },
+ "top-20": {
+  "front": "/avatar/top-20-f.webp",
+  "back": "/avatar/top-20-b.webp",
+  "color": "#181818",
+  "sleeve": "#191919"
+ },
+ "top-xxiii-blue": {
+  "front": "/avatar/top-xxiii-blue-f.webp",
+  "back": "/avatar/top-xxiii-blue-b.webp",
+  "color": "#2a67cf",
+  "sleeve": "#2c6ad1"
+ },
+ "top-xxiii-orange": {
+  "front": "/avatar/top-xxiii-orange-f.webp",
+  "back": "/avatar/top-xxiii-orange-b.webp",
+  "color": "#fd6804",
+  "sleeve": "#fe6805"
+ },
+ "top-xxiii-pink": {
+  "front": "/avatar/top-xxiii-pink-f.webp",
+  "back": "/avatar/top-xxiii-pink-b.webp",
+  "color": "#fc97c2",
+  "sleeve": "#fd9ac5"
+ },
+ "top-xxiii-skyblue": {
+  "front": "/avatar/top-xxiii-skyblue-f.webp",
+  "back": "/avatar/top-xxiii-skyblue-b.webp",
+  "color": "#edf0f3",
+  "sleeve": "#faf8f9"
+ },
+ "top-xxiii-yellow": {
+  "front": "/avatar/top-xxiii-yellow-f.webp",
+  "back": "/avatar/top-xxiii-yellow-b.webp",
+  "color": "#fdd322",
+  "sleeve": "#fdd525"
+ },
+ "top-7": {
+  "front": "/avatar/top-7-f.webp",
+  "back": null,
+  "color": "#164734",
+  "sleeve": "#164734"
+ },
+ "top-4": {
+  "front": "/avatar/top-4-f.webp",
+  "back": "/avatar/top-4-b.webp",
+  "color": "#df9d7c",
+  "sleeve": "#e5b57d"
+ },
+ "top-1": {
+  "front": "/avatar/top-1-f.webp",
+  "back": "/avatar/top-1-b.webp",
+  "color": "#be0917",
+  "sleeve": "#ad0312"
+ },
+ "top-2": {
+  "front": "/avatar/top-2-f.webp",
+  "back": "/avatar/top-2-b.webp",
+  "color": "#ec8f9c",
+  "sleeve": "#ed919d"
+ },
+ "top-3": {
+  "front": "/avatar/top-3-f.webp",
+  "back": "/avatar/top-3-b.webp",
+  "color": "#19181b",
+  "sleeve": "#151517"
+ },
+ "top-5": {
+  "front": "/avatar/top-5-f.webp",
+  "back": "/avatar/top-5-b.webp",
+  "color": "#f4f4f4",
+  "sleeve": "#f0f0f0"
+ },
+ "top-25": {
+  "front": "/avatar/top-25-f.webp",
+  "back": "/avatar/top-25-b.webp",
+  "color": "#1b3729",
+  "sleeve": "#172f22"
+ },
+ "top-8": {
+  "front": "/avatar/top-8-f.webp",
+  "back": null,
+  "color": "#272727",
+  "sleeve": "#272727"
+ },
+ "top-26": {
+  "front": "/avatar/top-26-f.webp",
+  "back": null,
+  "color": "#21201e",
+  "sleeve": "#171714"
+ },
+ "top-27": {
+  "front": "/avatar/top-27-f.webp",
+  "back": null,
+  "color": "#1f2639",
+  "sleeve": "#161c2d"
+ },
+ "top-28": {
+  "front": "/avatar/top-28-f.webp",
+  "back": null,
+  "color": "#711112",
+  "sleeve": "#5b090a"
+ },
+ "top-29": {
+  "front": "/avatar/top-29-f.webp",
+  "back": null,
+  "color": "#223829",
+  "sleeve": "#182c20"
+ },
+ "script-longsleeve-black": {
+  "front": "/avatar/script-longsleeve-black-f.webp",
+  "back": "/avatar/script-longsleeve-black-b.webp",
+  "color": "#1b1b1b",
+  "sleeve": "#1d1d1d"
+ },
+ "script-longsleeve-bone": {
+  "front": "/avatar/script-longsleeve-bone-f.webp",
+  "back": "/avatar/script-longsleeve-bone-b.webp",
+  "color": "#e5ddcb",
+  "sleeve": "#e6decc"
+ },
+ "monogram-tee-black": {
+  "front": "/avatar/monogram-tee-black-f.webp",
+  "back": "/avatar/monogram-tee-black-b.webp",
+  "color": "#1c1e1c",
+  "sleeve": "#151715"
+ },
+ "washed-tee-charcoal": {
+  "front": "/avatar/washed-tee-charcoal-f.webp",
+  "back": "/avatar/washed-tee-charcoal-b.webp",
+  "color": "#69676c",
+  "sleeve": "#7e7b81"
+ },
+ "halo-tee-white": {
+  "front": "/avatar/halo-tee-white-f.webp",
+  "back": "/avatar/halo-tee-white-b.webp",
+  "color": "#f0efeb",
+  "sleeve": "#f1f0ec"
+ },
+ "jacket-wrap-black": {
+  "front": "/avatar/jacket-wrap-black-f.webp",
+  "back": "/avatar/jacket-wrap-black-b.webp",
+  "color": "#222222",
+  "sleeve": "#1f1f1f"
+ },
+ "jacket-wrap-orange": {
+  "front": "/avatar/jacket-wrap-orange-f.webp",
+  "back": "/avatar/jacket-wrap-orange-b.webp",
+  "color": "#c94c1e",
+  "sleeve": "#c84c1e"
+ },
+ "jacket-wrap-green": {
+  "front": "/avatar/jacket-wrap-green-f.webp",
+  "back": "/avatar/jacket-wrap-green-b.webp",
+  "color": "#103524",
+  "sleeve": "#103322"
+ },
+ "jacket-wrap-wine": {
+  "front": "/avatar/jacket-wrap-wine-f.webp",
+  "back": "/avatar/jacket-wrap-wine-b.webp",
+  "color": "#54101e",
+  "sleeve": "#510f1e"
+ },
+ "top-21": {
+  "front": "/avatar/top-21-f.webp",
+  "back": "/avatar/top-21-b.webp",
+  "color": "#111111",
+  "sleeve": "#111111"
+ },
+ "script-barrel-bone": {
+  "front": "/avatar/script-barrel-bone-f.webp",
+  "back": null,
+  "color": "#dcd3c0",
+  "sleeve": "#dcd3c0"
+ },
+ "script-wide-black": {
+  "front": "/avatar/script-wide-black-f.webp",
+  "back": null,
+  "color": "#181818",
+  "sleeve": "#181818"
+ },
+ "cargo-bone": {
+  "front": "/avatar/cargo-bone-f.webp",
+  "back": null,
+  "color": "#d5c9ad",
+  "sleeve": "#d5c9ad"
+ },
+ "cargo-white": {
+  "front": "/avatar/cargo-white-f.webp",
+  "back": null,
+  "color": "#eae9e5",
+  "sleeve": "#eae9e5"
+ },
+ "script-denim-charcoal": {
+  "front": "/avatar/script-denim-charcoal-f.webp",
+  "back": "/avatar/script-denim-charcoal-b.webp",
+  "color": "#595b60",
+  "sleeve": "#595b60"
+ },
+ "top-30~top": {
+  "front": "/avatar/top-30-top-f.webp",
+  "back": "/avatar/top-30-top-b.webp",
+  "color": "#17161a",
+  "sleeve": "#f6f5f3"
+ },
+ "top-30~pant": {
+  "front": "/avatar/top-30-pant-f.webp",
+  "back": "/avatar/top-30-pant-b.webp",
+  "color": "#17161a",
+  "sleeve": "#17161a"
+ },
+ "top-31~top": {
+  "front": "/avatar/top-31-top-f.webp",
+  "back": "/avatar/top-31-top-b.webp",
+  "color": "#79a8dc",
+  "sleeve": "#f6f5f3"
+ },
+ "top-31~pant": {
+  "front": "/avatar/top-31-pant-f.webp",
+  "back": "/avatar/top-31-pant-b.webp",
+  "color": "#79a8dc",
+  "sleeve": "#79a8dc"
+ },
+ "top-32~top": {
+  "front": "/avatar/top-32-top-f.webp",
+  "back": "/avatar/top-32-top-b.webp",
+  "color": "#d274a4",
+  "sleeve": "#f6f5f3"
+ },
+ "top-32~pant": {
+  "front": "/avatar/top-32-pant-f.webp",
+  "back": "/avatar/top-32-pant-b.webp",
+  "color": "#d274a4",
+  "sleeve": "#d274a4"
+ },
+ "top-33~top": {
+  "front": "/avatar/top-33-top-f.webp",
+  "back": "/avatar/top-33-top-b.webp",
+  "color": "#5d0f22",
+  "sleeve": "#f6f5f3"
+ },
+ "top-33~pant": {
+  "front": "/avatar/top-33-pant-f.webp",
+  "back": "/avatar/top-33-pant-b.webp",
+  "color": "#5d0f22",
+  "sleeve": "#5d0f22"
+ },
+ "gym-1~top": {
+  "front": "/avatar/gym-1-top-f.webp",
+  "back": "/avatar/gym-1-top-b.webp",
+  "color": "#1f1b1e",
+  "sleeve": "#1f1b1e"
+ },
+ "gym-1~pant": {
+  "front": "/avatar/gym-1-pant-f.webp",
+  "back": "/avatar/gym-1-pant-b.webp",
+  "color": "#1f1b1e",
+  "sleeve": "#1f1b1e"
+ },
+ "gym-2~top": {
+  "front": "/avatar/gym-2-top-f.webp",
+  "back": "/avatar/gym-2-top-b.webp",
+  "color": "#a7c9e9",
+  "sleeve": "#a7c9e9"
+ },
+ "gym-2~pant": {
+  "front": "/avatar/gym-2-pant-f.webp",
+  "back": "/avatar/gym-2-pant-b.webp",
+  "color": "#a7c9e9",
+  "sleeve": "#a7c9e9"
+ },
+ "gym-3~top": {
+  "front": "/avatar/gym-3-top-f.webp",
+  "back": "/avatar/gym-3-top-b.webp",
+  "color": "#f983a8",
+  "sleeve": "#f983a8"
+ },
+ "gym-3~pant": {
+  "front": "/avatar/gym-3-pant-f.webp",
+  "back": "/avatar/gym-3-pant-b.webp",
+  "color": "#f983a8",
+  "sleeve": "#f983a8"
+ },
+ "gym-4~top": {
+  "front": "/avatar/gym-4-top-f.webp",
+  "back": "/avatar/gym-4-top-b.webp",
+  "color": "#fbdc69",
+  "sleeve": "#fbdc69"
+ },
+ "gym-4~pant": {
+  "front": "/avatar/gym-4-pant-f.webp",
+  "back": "/avatar/gym-4-pant-b.webp",
+  "color": "#fbdc69",
+  "sleeve": "#fbdc69"
+ }
+}

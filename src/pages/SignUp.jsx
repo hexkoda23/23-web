@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate, Link, useLocation } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
+import { afterSignIn } from "../lib/character";
 import PageTransition from "../components/PageTransition.jsx";
 
 function SignUp() {
@@ -52,12 +53,12 @@ function SignUp() {
 
     try {
       setLoading(true);
-      await signup(email, password, phone, displayName);
+      const user = await signup(email, password, phone, displayName);
       
       // Check for redirect param
       const searchParams = new URLSearchParams(location.search);
       const redirectPath = searchParams.get('redirect') || '/hub';
-      navigate(redirectPath);
+      navigate(await afterSignIn(user, redirectPath), { replace: true });
     } catch (error) {
       console.error("Sign up error:", error);
       if (error.code === "auth/email-already-in-use") {
@@ -92,7 +93,7 @@ function SignUp() {
               <p className="text-xs uppercase tracking-[0.35em] text-gray-300">Create Account</p>
               <h2 className="text-3xl md:text-4xl font-bold tracking-tighter uppercase">Join 23</h2>
               <p className="text-xs leading-relaxed text-gray-300">
-                Create your account to access personalized outfit generation and wardrobe management.
+                Create your account, choose your character, and dress them in Twenty3.
               </p>
             </div>
 

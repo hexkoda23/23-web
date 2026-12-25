@@ -27,8 +27,10 @@ function barcode(seed, color, height = 44) {
 const button = (href, label, bg, fg) => `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="${bg}" style="background:${bg};"><a href="${href}" style="display:inline-block;padding:16px 30px;font-family:${SANS};font-size:11px;letter-spacing:3px;text-transform:uppercase;color:${fg};text-decoration:none;">${label}</a></td></tr></table>`;
 const image = (src, alt, width = 600) => `<img src="${src}" alt="${escapeHtml(alt)}" width="${width}" style="display:block;width:100%;max-width:${width}px;height:auto;border:0;" />`;
 
+// Some mail apps cannot show webp, so those pieces use a photograph instead.
+const mailImage = p => /\.webp$/.test(p.image) ? p.images?.find(src => /\.jpe?g$/i.test(src)) || p.image : p.image;
 function pieces({ products, url, img }, ink, line) {
-  const cells = products.map(p => `<td width="50%" valign="top" style="padding:0 6px;"><a href="${url(`/product/${p.id}`)}" style="text-decoration:none;color:${ink};">${image(img(p.image), p.name, 270)}<p style="margin:12px 0 2px;font-family:${SERIF};font-size:21px;color:${ink};">${escapeHtml(p.name)}</p><p style="margin:0;font-family:${SANS};font-size:12px;color:${ink};opacity:.72;">${price(p.price)}</p></a></td>`).join('');
+  const cells = products.map(p => `<td width="50%" valign="top" style="padding:0 6px;"><a href="${url(`/product/${p.id}`)}" style="text-decoration:none;color:${ink};">${image(img(mailImage(p)), p.name, 270)}<p style="margin:12px 0 2px;font-family:${SERIF};font-size:21px;color:${ink};">${escapeHtml(p.name)}</p><p style="margin:0;font-family:${SANS};font-size:12px;color:${ink};opacity:.72;">${price(p.price)}</p></a></td>`).join('');
   return `<tr><td class="pad" style="padding:34px 34px 6px;border-top:1px solid ${line};"><p style="margin:0 0 16px;font-family:${SANS};font-size:10px;letter-spacing:3px;text-transform:uppercase;color:${ink};">Pieces to see</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${cells}</tr></table></td></tr>`;
 }
 const salute = (name, color) => name ? `<p style="margin:0 0 16px;font-family:${SANS};font-size:13px;color:${color};">${escapeHtml(name)},</p>` : '';
