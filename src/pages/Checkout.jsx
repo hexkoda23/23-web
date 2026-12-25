@@ -1,12 +1,13 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { addDoc, collection, serverTimestamp } from "firebase/firestore";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Truck } from "lucide-react";
 import PageTransition from "../components/PageTransition";
 import { useCart } from "../contexts/CartContext";
 import { useAuth } from "../contexts/AuthContext";
 import { db } from "../lib/firebase";
 import { track } from '../lib/analytics';
+import { freeDelivery, naira, FREE_DELIVERY_FROM } from '../lib/price';
 
 const OPAY_ACCOUNT_NAME = "Adeleke Kehinde Boluwatife";
 const OPAY_ACCOUNT_NUMBER = "9034212617";
@@ -19,6 +20,7 @@ export default function Checkout() {
   const [creating, setCreating] = useState(false);
   const [orderError, setOrderError] = useState('');
   const hasCart = cart.length > 0;
+  const free = freeDelivery(getCartTotal());
   useEffect(() => {
     if (!hasCart) return;
     const timer = setTimeout(() => track('checkout_start'), 0);
@@ -94,18 +96,24 @@ export default function Checkout() {
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
             <div className="lg:col-span-2 space-y-8">
-              <div className="rounded-md bg-yellow-50 border border-yellow-200 p-4 flex items-start gap-3">
-                <AlertTriangle size={18} className="text-yellow-700 mt-0.5" />
+              {free ? <div className="rounded-md bg-green-50 border border-green-200 p-4 flex items-start gap-3">
+                <Truck size={18} className="text-green-800 mt-0.5 shrink-0" />
+                <div className="text-xs text-green-900">
+                  <p className="font-semibold uppercase tracking-widest">Free delivery</p>
+                  <p className="mt-1">Your order is {naira(FREE_DELIVERY_FROM)} or more, so delivery anywhere in Nigeria is free. The total below is all you pay.</p>
+                </div>
+              </div> : <div className="rounded-md bg-yellow-50 border border-yellow-200 p-4 flex items-start gap-3">
+                <AlertTriangle size={18} className="text-yellow-700 mt-0.5 shrink-0" />
                 <div className="text-xs text-yellow-800">
                   <p className="font-semibold uppercase tracking-widest">Delivery Fee Notice</p>
                   <p className="mt-1">
                     Delivery fee is estimated separately based on your location. It is not included in the clothing price shown here.
                   </p>
                   <p className="mt-1">
-                    We will calculate and communicate your delivery fee after confirming your address, and before delivery.
+                    We will calculate and communicate your delivery fee after confirming your address, and before delivery. Delivery in Nigeria is free on orders of {naira(FREE_DELIVERY_FROM)} and above.
                   </p>
                 </div>
-              </div>
+              </div>}
               <div className="bg-gray-50 p-8">
                 <h2 className="text-lg font-bold uppercase tracking-widest mb-6">Order Summary</h2>
                 <div className="space-y-4">
@@ -121,6 +129,10 @@ export default function Checkout() {
                       </div>
                     </div>
                   ))}
+                </div>
+                <div className="flex justify-between gap-4 text-sm pt-4">
+                  <span>Delivery</span>
+                  <span className="text-right">{free ? "Free in Nigeria" : "Confirmed after address"}</span>
                 </div>
                 <div className="flex justify-between font-bold text-lg pt-4">
                   <span>Total</span>

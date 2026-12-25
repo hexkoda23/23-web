@@ -4,6 +4,7 @@ import { X, Minus, Plus, ShoppingBag, ArrowRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useCart } from '../contexts/CartContext';
 import { useAuth } from '../contexts/AuthContext';
+import { freeDelivery, naira, FREE_DELIVERY_FROM } from '../lib/price';
 
 export default function CartDrawer() {
   const { cart, isCartOpen, setIsCartOpen, removeFromCart, updateQuantity, getCartTotal } = useCart();
@@ -119,7 +120,7 @@ export default function CartDrawer() {
                   <span className="text-sm uppercase tracking-widest text-gray-600">Subtotal</span>
                   <span className="text-lg font-bold">₦{Number(getCartTotal()).toLocaleString('en-NG')}</span>
                 </div>
-                <p className="text-xs text-gray-400 mb-6">Shipping and taxes calculated at checkout.</p>
+                <p className="text-xs text-gray-600 mb-6">{freeDelivery(getCartTotal()) ? 'Your order is ₦50,000 or more, so delivery in Nigeria is free.' : `Delivery fee confirmed after you share your address. Free on orders of ${naira(FREE_DELIVERY_FROM)} and above.`}</p>
                 <button 
                   onClick={handleCheckout}
                   className="w-full bg-black text-white py-4 text-sm font-bold uppercase tracking-widest hover:bg-gray-800 transition-colors flex items-center justify-center"

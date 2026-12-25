@@ -10,7 +10,7 @@ const FAQS = [
   },
   {
     question: "Where do you deliver?",
-    answer: "For now we deliver within Nigeria, usually in 1-3 business days. Outside Nigeria? Message us on WhatsApp (08107869063) before you order. Your delivery fee is not included in the price: we confirm it once we have your address, before delivery."
+    answer: "For now we deliver within Nigeria, usually in 1-3 business days. Outside Nigeria? Message us on WhatsApp (08107869063) before you order. Delivery in Nigeria is free on orders of ₦50,000 and above. For orders below ₦50,000, the delivery fee is not included in the price: we confirm it once we have your address, before delivery."
   },
   {
     question: "How do I care for my garments?",

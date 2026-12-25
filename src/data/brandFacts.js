@@ -8,7 +8,7 @@ export const BRAND_FACTS = {
     'After payment, send your receipt and delivery address to WhatsApp: https://wa.me/2348107869063 or Instagram: @twentythreepreppy.',
   ].join('\n'),
   contact: 'Email: twentythreepreppy@gmail.com. Instagram: @twentythreepreppy. WhatsApp: https://wa.me/2348107869063 (08107869063).',
-  shipping: 'For now 23 delivers within Nigeria only, usually in 1-3 business days. Customers outside Nigeria should message the team on WhatsApp https://wa.me/2348107869063 before ordering. The delivery fee is not included in product prices: it is confirmed once we have the delivery address, before delivery.',
+  shipping: 'For now 23 delivers within Nigeria only, usually in 1-3 business days. Customers outside Nigeria should message the team on WhatsApp https://wa.me/2348107869063 before ordering. Delivery within Nigeria is free on orders of ₦50,000 and above (the total of the clothes must be ₦50,000 or more). For orders below ₦50,000, the delivery fee is not included in product prices: it is confirmed once we have the delivery address, before delivery.',
   owner: '23 is owned by Adeleke Kehinde Boluwatife. The brand manager is Ashibogwu Chukwudi Hilary.',
   policies: 'Returns are accepted within 7 days of delivery when the item is unworn, in original condition, and still has tags attached. Exchanges depend on available stock. Customized items are final sale.',
   customization: 'Selected 23 pieces can be personalized through Identity Forge. Customers can start from the product page or DM @twentythreepreppy for studio help.',

@@ -8,7 +8,7 @@ import MusicPlayer from './MusicPlayer';
 import SearchModal from './SearchModal';
 
 const links = [['New arrivals', '/shop?category=new'], ['Collection', '/shop'], ['Lookbook', '/lookbook'], ['For creatives', '/creatives'], ['23 Studio', '/ai-studio'], ['Ask the stylist', '/stylist'], ['The house', '/about']];
-const ticker = [['Your work, on your back. For creatives →', '/creatives'], ['Complimentary shipping on orders over ₦50,000'], ['Made in Lagos'], ['The 23 Raglan is here →', '/shop?category=new'], ['Every piece carries a code']];
+const ticker = [['Your work, on your back. For creatives →', '/creatives'], ['Free delivery in Nigeria on orders of ₦50,000 and above'], ['Made in Lagos'], ['The 23 Raglan is here →', '/shop?category=new'], ['Every piece carries a code']];
 const services = [['Your creative profile', '/identity-forge'], ['My account', '/account'], ['Size guide', '/size-guide'], ['Client services', '/contact'], ['Questions & answers', '/faq']];
 
 export default function Navbar() {

@@ -490,8 +490,8 @@ export default function ProductDetails() {
               transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1], delay: 0.65 }}
             >
               <div className="flex justify-between text-sm">
-                <span className="text-gray-500">Shipping</span>
-                <span>Across Nigeria, 1-3 business days</span>
+                <span className="text-gray-500">Delivery</span>
+                <span className="text-right">Across Nigeria, 1-3 business days<br />Free on orders of ₦50,000 and above</span>
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-gray-500">Returns</span>
