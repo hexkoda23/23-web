@@ -14,7 +14,6 @@ import AIStudio from './pages/AIStudio';
 import Login from './pages/Login';
 import Signup from './pages/SignUp';
 import Creatives from './pages/Creatives';
-import Account from './pages/Account';
 import Messages from './pages/Messages';
 import Checkout from './pages/Checkout';
 import ChatBot from './components/ChatBot';
@@ -32,6 +31,7 @@ import Privacy from './pages/Privacy';
 
 // The 3D studio is large, so only people who open it download it.
 const AvatarStudio = lazy(() => import('./pages/AvatarStudio'));
+const Account = lazy(() => import('./pages/Account'));
 
 // ScrollToTop component
 function ScrollToTop() {
@@ -75,7 +75,7 @@ function App() {
             <Route path="/stylist" element={<AIStudio />} />
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
-            <Route path="/account" element={<Account />} />
+            <Route path="/account" element={<Suspense fallback={<div className="av-loading" role="status">Opening your account</div>}><Account /></Suspense>} />
             <Route path="/messages" element={<Messages />} />
             <Route path="/checkout" element={<ProtectedRoute><Checkout /></ProtectedRoute>} />
             <Route path="/identity-forge" element={<ProtectedRoute><IdentityForge /></ProtectedRoute>} />
