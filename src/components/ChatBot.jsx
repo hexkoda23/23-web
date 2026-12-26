@@ -2,507 +2,28 @@ import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
 import { X, Send } from 'lucide-react';
-import { askGroq } from '../lib/ai';
 import { PRODUCTS } from '../data/products';
-import { priceLabel } from '../lib/price';
-import { inferColorTags, inferFunctionalCategory, inferStyleTags } from '../lib/styleEngine';
-import { BRAND_FACTS } from '../data/brandFacts.js';
+import { offlineAnswer } from '../lib/chatOffline';
 
-const WHATSAPP_URL = 'https://wa.me/2348107869063';
 const INSTAGRAM_URL = 'https://www.instagram.com/twentythreepreppy?igsh=MXZnY3MybjY1MXVvbA==';
+const PAGES = { '/shop': 'the Shop', '/ai-studio': 'the 23 Studio', '/lookbook': 'the Lookbook', '/stylist': 'the Stylist', '/faq': 'the FAQ', '/size-guide': 'the size guide', '/creatives': 'For creatives', '/contact': 'Contact', '/about': 'About 23', '/cart': 'your bag', '/account': 'your account' };
 
-// Matches external URLs (without trailing punctuation), internal product /
-// shop routes, and the brand IG handle so every reference renders clickable.
-const LINK_PATTERN = /(https?:\/\/[^\s]*[^\s.,!?)]|\/product\/[a-zA-Z0-9-]+|\/(?:shop|ai-studio|lookbook|stylist)\b|@twentythreepreppy)/g;
+// Matches external URLs (without trailing punctuation), product and page
+// routes, and the brand IG handle so every reference renders clickable.
+const LINK_PATTERN = /(https?:\/\/[^\s]*[^\s.,!?)]|(?<![\w/])\/product\/[a-zA-Z0-9-]+|(?<![\w/])\/(?:shop|ai-studio|lookbook|stylist|faq|size-guide|creatives|contact|about|cart|account)\b|@twentythreepreppy)/g;
 
-const KNOWLEDGE_MODULES = import.meta.glob('../data/knowledge/*.txt', {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-});
-
-
-
-const STOP_WORDS = new Set([
-  'a', 'an', 'and', 'are', 'as', 'at', 'be', 'but', 'by', 'can', 'do', 'does',
-  'for', 'from', 'give', 'has', 'have', 'how', 'i', 'in', 'is', 'it', 'me',
-  'much', 'my', 'of', 'on', 'or', 'our', 'please', 'show', 'that', 'the', 'this',
-  'to', 'us', 'we', 'what', 'when', 'where', 'who', 'with', 'you', 'your',
-]);
-
-const GENERIC_PRODUCT_TERMS = new Set([
-  'available', 'buy', 'cost', 'details', 'item', 'much', 'order', 'pay',
-  'payment', 'piece', 'price', 'product', 'purchase', 'size', 'sizes', 'stock',
-]);
-
-const PRODUCT_CATEGORY_ALIASES = {
-  cap: ['accessories', 'cap'],
-  hat: ['accessories', 'cap', 'beanie'],
-  beanie: ['accessories', 'beanie'],
-  sunglasses: ['accessories', 'sunglasses'],
-  glasses: ['accessories', 'sunglasses'],
-  scarf: ['accessories', 'scarf'],
-  bag: ['accessories', 'bag', 'sacoche'],
-  shoe: ['shoes', 'shoe'],
-  shoes: ['shoes', 'shoe'],
-  shirt: ['tops', 'top', 'tee', 'tshirt'],
-  tee: ['tops', 'tee', 'tshirt'],
-  tshirt: ['tops', 'tee', 'tshirt'],
-  top: ['tops', 'top', 'tee'],
-  denim: ['bottoms', 'denim', 'jean', 'short'],
-  jeans: ['bottoms', 'denim', 'jean'],
-  short: ['bottoms', 'short'],
-  shorts: ['bottoms', 'short'],
-  pants: ['bottoms', 'pant', 'trouser'],
-  tracksuit: ['fullfit', 'set', 'track'],
-  set: ['fullfit', 'set'],
-  sweats: ['fullfit', 'sweat'],
-};
-
-const INTENT_TERMS = {
-  payment: ['pay', 'payment', 'opay', 'bank', 'account', 'transfer', 'receipt', 'buy', 'order', 'purchase', 'checkout', 'name', 'number'],
-  contact: ['contact', 'whatsapp', 'phone', 'email', 'instagram', 'dm', 'message', 'reach'],
-  shipping: ['shipping', 'ship', 'delivery', 'deliver', 'track', 'arrive', 'eta', 'days', 'location'],
-  policy: ['return', 'refund', 'exchange', 'policy', 'policies', 'final', 'sale', 'cancel'],
-  owner: ['owner', 'founder', 'owns', 'created', 'ceo', 'manager', 'boss'],
-  customization: ['custom', 'customize', 'personalize', 'identity', 'forge', 'bespoke', 'name', 'design'],
-  price: ['price', 'cost', 'amount', 'how much', 'expensive', 'cheap', 'budget', 'naira', 'ngn'],
-  product: ['available', 'stock', 'size', 'sizes', 'shirt', 'tee', 'cap', 'denim', 'short', 'pants', 'tracksuit', 'set', 'shoe', 'scarf', 'bag', 'sunglasses', 'beanie'],
-  care: ['wash', 'clean', 'care', 'stain', 'iron', 'dry', 'cotton', 'wool', 'leather', 'silk', 'denim'],
-  style: ['style', 'wear', 'pair', 'outfit', 'fit', 'recommend', 'match', 'occasion', 'vibe', 'look'],
-  trend: ['trend', 'trending', 'fashion', 'latest', 'modern', 'popular'],
-  about: ['about', 'brand', 'meaning', 'story', 'history', '23', 'twentythree', 'twenty', 'three'],
-};
-
-function normalizeText(value) {
-  return String(value || '')
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/\bxxiii\b/g, ' 23 ')
-    .replace(/\btwenty\s*three\b/g, ' 23 ')
-    .replace(/\bnaira\b/g, ' ngn ')
-    .replace(/[^a-z0-9\s]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-function tokenize(value) {
-  return normalizeText(value)
-    .split(/\s+/)
-    .filter(term => term.length > 1 && !STOP_WORDS.has(term));
-}
-
-function detectIntent(query, history = []) {
-  const normalized = normalizeText(query);
-  const historyText = normalizeText(history.slice(-4).map(item => item.content).join(' '));
-
-  if (/^(hi|hello|hey|yo|sup|good morning|good afternoon|good evening)$/.test(normalized)) {
-    return 'greeting';
-  }
-
-  if (/^(ok|okay|thanks|thank you|cool)$/.test(normalized)) {
-    return 'thanks';
-  }
-
-  if (/^(name|account name|acct name)$/.test(normalized) && /(opay|payment|bank|account)/.test(historyText)) {
-    return 'payment_name';
-  }
-
-  if (/^(number|account number|acct number)$/.test(normalized) && /(opay|payment|bank|account)/.test(historyText)) {
-    return 'payment_number';
-  }
-
-  // "What's the best fit to buy", "recommend me something", "what should I
-  // wear" — styling questions beat the generic buy/payment keywords.
-  if (
-    /(best|recommend|suggest|top|hottest|what should i)/.test(normalized) &&
-    /(fit|fits|outfit|look|piece|style|buy|wear|drip|get|cop)/.test(normalized)
-  ) {
-    return 'style';
-  }
-
-  const scores = Object.entries(INTENT_TERMS).map(([intent, terms]) => {
-    const score = terms.reduce((sum, term) => (
-      normalized.includes(normalizeText(term)) ? sum + (term.includes(' ') ? 3 : 1) : sum
-    ), 0);
-    return [intent, score];
-  }).sort((a, b) => b[1] - a[1]);
-
-  return scores[0]?.[1] > 0 ? scores[0][0] : 'general';
-}
-
-function parseKnowledgeFiles() {
-  const content = Object.values(KNOWLEDGE_MODULES).map(text => String(text)).join('\n');
-  const rawLines = content.split(/\r?\n/);
-  const docs = [];
-  let currentQuestion = null;
-  let currentAnswer = [];
-
-  const pushQA = () => {
-    if (currentQuestion && currentAnswer.length) {
-      docs.push(createKnowledgeDoc(currentQuestion, currentAnswer.join(' ').trim()));
-    }
-    currentQuestion = null;
-    currentAnswer = [];
-  };
-
-  for (let i = 0; i < rawLines.length; i += 1) {
-    const line = rawLines[i].trim();
-    if (!line) {
-      pushQA();
-      continue;
-    }
-
-    const question = line.match(/^Q:\s*(.+)$/i);
-    if (question) {
-      pushQA();
-      currentQuestion = question[1].trim();
-      continue;
-    }
-
-    const answer = line.match(/^A:\s*(.+)$/i);
-    if (answer) {
-      currentAnswer.push(answer[1].trim());
-      continue;
-    }
-
-    const heading = line.match(/^([A-Za-z0-9][^:]{1,80}):\s*$/);
-    if (heading) {
-      pushQA();
-      const block = [];
-      let j = i + 1;
-      while (j < rawLines.length) {
-        const nextLine = rawLines[j].trim();
-        if (!nextLine || /^Q:\s*/i.test(nextLine) || /^A:\s*/i.test(nextLine) || /^([A-Za-z0-9][^:]{1,80}):\s*$/.test(nextLine)) break;
-        block.push(nextLine);
-        j += 1;
-      }
-      if (block.length) docs.push(createKnowledgeDoc(heading[1].trim(), block.join(' ')));
-      i = j - 1;
-      continue;
-    }
-
-    if (currentQuestion) {
-      currentAnswer.push(line);
-      continue;
-    }
-
-    const keyValue = line.match(/^(.+?):\s*(.+)$/);
-    if (keyValue && !line.startsWith('http')) {
-      docs.push(createKnowledgeDoc(keyValue[1].trim(), keyValue[2].trim()));
-    }
-  }
-
-  pushQA();
-  return docs;
-}
-
-function inferDocIntent(text) {
-  const normalized = normalizeText(text);
-  const best = Object.entries(INTENT_TERMS).map(([intent, terms]) => [
-    intent,
-    terms.reduce((score, term) => (normalized.includes(normalizeText(term)) ? score + 1 : score), 0),
-  ]).sort((a, b) => b[1] - a[1])[0];
-  return best?.[1] > 0 ? best[0] : 'general';
-}
-
-function createKnowledgeDoc(title, answer) {
-  const text = `${title} ${answer}`;
-  return {
-    id: `kb-${normalizeText(title).slice(0, 48)}`,
-    type: 'knowledge',
-    intent: inferDocIntent(text),
-    title,
-    answer,
-    text,
-    keywords: tokenize(text),
-  };
-}
-
-function createFactDocs() {
-  return [
-    ['payment', 'Payment details', BRAND_FACTS.payment],
-    ['contact', 'Contact 23', BRAND_FACTS.contact],
-    ['shipping', 'Shipping and delivery', BRAND_FACTS.shipping],
-    ['owner', 'Owner and brand manager', BRAND_FACTS.owner],
-    ['policy', 'Returns, exchanges, and policies', BRAND_FACTS.policies],
-    ['customization', 'Customization and Identity Forge', BRAND_FACTS.customization],
-    ['about', 'About 23', BRAND_FACTS.about],
-    ['price', 'Price guide', BRAND_FACTS.pricing],
-  ].map(([intent, title, answer]) => ({
-    id: `fact-${intent}`,
-    type: 'fact',
-    intent,
-    title,
-    answer,
-    text: `${title} ${answer}`,
-    keywords: tokenize(`${title} ${answer}`),
-  }));
-}
-
-function createProductDocs() {
-  return PRODUCTS
-    .filter(product => !product.hidden)
-    .map(product => {
-      const category = inferFunctionalCategory(product);
-      const colors = inferColorTags(product);
-      const styles = inferStyleTags(product);
-      const sizes = product.sizes?.join(', ') || 'Ask for size availability';
-      const status = product.inStock ? 'in stock' : product.priceOnRelease ? 'unreleased, not on sale yet' : product.comingSoon ? 'coming soon' : 'sold out';
-      const text = [
-        product.id,
-        product.name,
-        product.category,
-        category,
-        product.variantGroup,
-        product.description,
-        product.writeUp,
-        colors.join(' '),
-        styles.join(' '),
-        sizes,
-        status,
-        priceLabel(product),
-      ].filter(Boolean).join(' ');
-
-      return {
-        id: `product-${product.id}`,
-        type: 'product',
-        intent: 'product',
-        product,
-        title: product.name,
-        answer: `${product.name}: ${priceLabel(product)}. Category: ${category}. Sizes: ${sizes}. Status: ${status}. ${product.description || ''}`.trim(),
-        text,
-        keywords: tokenize(text),
-        category,
-        colors,
-        styles,
-        sizes,
-        status,
-      };
-    });
-}
-
-const BASE_DOCS = [
-  ...createFactDocs(),
-  ...parseKnowledgeFiles(),
-  ...createProductDocs(),
-];
-
-function scoreDocument(doc, query, terms, intent) {
-  const normalizedQuery = normalizeText(query);
-  const normalizedTitle = normalizeText(doc.title);
-  const normalizedText = normalizeText(doc.text);
-  const words = new Set(normalizedText.split(/\s+/));
-  const titleWords = new Set(normalizedTitle.split(/\s+/));
-  let score = 0;
-
-  if (normalizedQuery.length > 2 && normalizedTitle.includes(normalizedQuery)) score += 75;
-  if (normalizedQuery.length > 2 && normalizedText.includes(normalizedQuery)) score += 35;
-  if (doc.intent === intent) score += 18;
-  if ((intent === 'price' || intent === 'product') && doc.type === 'product') score += 12;
-  if ((intent === 'style' || intent === 'care') && doc.type === 'knowledge') score += 6;
-
-  terms.forEach(term => {
-    if (titleWords.has(term)) score += 14;
-    if (doc.keywords.includes(term)) score += 9;
-    if (words.has(term)) score += 6;
-    if (normalizedTitle.includes(term)) score += 4;
-    if (normalizedText.includes(term)) score += 2;
-  });
-
-  if (doc.type === 'product') {
-    const productName = normalizeText(doc.product.name);
-    const category = normalizeText(doc.category);
-    if (terms.some(term => productName.includes(term))) score += 12;
-    if (terms.some(term => category.includes(term))) score += 10;
-  }
-
-  return score;
-}
-
-function getRankedDocs(query, intent, limit = 8) {
-  const terms = tokenize(query);
-  if (!terms.length && intent !== 'greeting' && intent !== 'thanks') return [];
-
-  return BASE_DOCS
-    .map(doc => ({ ...doc, score: scoreDocument(doc, query, terms, intent) }))
-    .filter(doc => doc.score > 0)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, limit);
-}
-
-function getFocusedProductDocs(query, rankedDocs) {
-  const terms = tokenize(query).filter(term => !GENERIC_PRODUCT_TERMS.has(term));
-  if (!terms.length) return [];
-
-  return rankedDocs.filter(doc => {
-    if (doc.type !== 'product') return false;
-
-    const productFocusText = normalizeText([
-      doc.product.id,
-      doc.product.name,
-      doc.product.category,
-      doc.product.variantGroup,
-      doc.category,
-      doc.colors?.join(' '),
-      doc.styles?.join(' '),
-    ].filter(Boolean).join(' '));
-
-    const focusWords = new Set(productFocusText.split(/\s+/));
-    return terms.some(term => {
-      if (focusWords.has(term) || productFocusText.includes(term)) return true;
-      const aliases = PRODUCT_CATEGORY_ALIASES[term] || [];
-      return aliases.some(alias => productFocusText.includes(normalizeText(alias)));
-    });
-  });
-}
-
-function formatProductDetails(productDocs, limit = 3) {
-  return productDocs.slice(0, limit).map((doc, index) => {
-    const product = doc.product;
-    const sizes = product.sizes?.join(', ') || 'Ask for size availability';
-    const status = product.inStock ? 'in stock' : product.priceOnRelease ? 'unreleased, not on sale yet' : product.comingSoon ? 'coming soon' : 'sold out';
-    return `${index + 1}. ${product.name} - ${priceLabel(product)}. Sizes: ${sizes}. Status: ${status}. ${product.description || ''} View: /product/${product.id}`;
-  }).join('\n');
-}
-
-function bestDocAnswer(rankedDocs, intent) {
-  return rankedDocs.find(doc => doc.intent === intent)?.answer || rankedDocs[0]?.answer || null;
-}
-
-function buildStyleAnswer(productDocs) {
-  const pool = productDocs.length
-    ? productDocs
-    : BASE_DOCS.filter(doc => doc.type === 'product' && doc.product.inStock && doc.category !== 'accessories');
-
-  // Diversify the picks across categories so a "best fit" answer reads like
-  // an outfit, not three of the same tee.
-  const picks = [];
-  const seenCategories = new Set();
-  for (const doc of pool) {
-    if (picks.length >= 3) break;
-    if (seenCategories.has(doc.category) && pool.length > 3) continue;
-    seenCategories.add(doc.category);
-    picks.push(doc);
-  }
-  for (const doc of pool) {
-    if (picks.length >= 3) break;
-    if (!picks.includes(doc)) picks.push(doc);
-  }
-
-  if (!picks.length) return null;
-
-  const lines = picks.map((doc, index) => (
-    `${index + 1}. ${doc.product.name} — ${priceLabel(doc.product)} · /product/${doc.product.id}`
-  )).join('\n');
-
-  return `Here are the strongest fits to buy right now:\n\n${lines}\n\nTap any link to open the piece. Want a full look built around one? Try it on a character at /ai-studio, or message us on WhatsApp: ${WHATSAPP_URL}`;
-}
-
-function buildDirectAnswer(query, intent, rankedDocs, history) {
-  const normalized = normalizeText(query);
-  const focusedProductDocs = getFocusedProductDocs(query, rankedDocs);
-  const highConfidenceProductDocs = rankedDocs.filter(doc => doc.type === 'product' && doc.score >= 42);
-  const productDocs = focusedProductDocs.length ? focusedProductDocs : highConfidenceProductDocs;
-
-  if (intent === 'greeting') {
-    return "Hey. I'm 23, your fashion assistant. Ask me about products, prices, sizing, styling, shipping, payment, or the story behind the brand.";
-  }
-
-  if (intent === 'thanks') {
-    return 'You are welcome. I am here whenever you want to style the next piece.';
-  }
-
-  if (intent === 'payment_name') return 'Account Name: Adeleke Kehinde Boluwatife.';
-  if (intent === 'payment_number') return 'Account Number: 9034212617.';
-
-  if (intent === 'payment') {
-    const productLine = focusedProductDocs.length ? `\n\nSelected item context:\n${formatProductDetails(focusedProductDocs, 2)}` : '';
-    return `${BRAND_FACTS.payment}${productLine}`;
-  }
-
-  if (intent === 'contact') return BRAND_FACTS.contact;
-  if (intent === 'shipping') return BRAND_FACTS.shipping;
-  if (intent === 'owner') return BRAND_FACTS.owner;
-  if (intent === 'policy') return BRAND_FACTS.policies;
-  if (intent === 'customization') return BRAND_FACTS.customization;
-
-  if (intent === 'price') {
-    return productDocs.length ? formatProductDetails(productDocs, 3) : BRAND_FACTS.pricing;
-  }
-
-  if (intent === 'product' && productDocs.length) {
-    return formatProductDetails(productDocs, 3);
-  }
-
-  if (intent === 'care') {
-    return bestDocAnswer(rankedDocs, 'care');
-  }
-
-  if (intent === 'style') {
-    return buildStyleAnswer(productDocs);
-  }
-
-  if (intent === 'trend') {
-    return bestDocAnswer(rankedDocs, 'trend') || 'For 23, the strongest direction is elevated streetwear: clean silhouettes, textured monochrome, premium denim, structured caps, and one bold statement detail.';
-  }
-
-  if (intent === 'about' && /(what is 23|about 23|meaning|brand|story|history)/.test(normalized)) {
-    return BRAND_FACTS.about;
-  }
-
-  const recentPaymentContext = normalizeText(history.slice(-4).map(item => item.content).join(' '));
-  if ((normalized === 'name' || normalized === 'number') && /(opay|payment|bank|account)/.test(recentPaymentContext)) {
-    return normalized === 'name' ? 'Account Name: Adeleke Kehinde Boluwatife.' : 'Account Number: 9034212617.';
-  }
-
-  return null;
-}
-
-function buildFallbackAnswer(rankedDocs) {
-  if (!rankedDocs.length || rankedDocs[0].score < 10) {
-    return `I do not have a confirmed answer for that yet. For the most accurate help, message the studio on Instagram @twentythreepreppy or WhatsApp: ${WHATSAPP_URL}`;
-  }
-
-  const productDocs = rankedDocs.filter(doc => doc.type === 'product');
-  if (productDocs.length && productDocs[0].score >= 16) {
-    return formatProductDetails(productDocs, 3);
-  }
-
-  return rankedDocs[0].answer;
-}
-
-function formatContextForAI(rankedDocs) {
-  return rankedDocs.slice(0, 8).map(doc => {
-    if (doc.type === 'product') {
-      return [
-        `TYPE: Product`,
-        `NAME: ${doc.product.name}`,
-        `PRICE: ${priceLabel(doc.product)}`,
-        `CATEGORY: ${doc.category}`,
-        `SIZES: ${doc.product.sizes?.join(', ') || 'Ask for availability'}`,
-        `STATUS: ${doc.status}`,
-        `URL: /product/${doc.product.id}`,
-        `DETAILS: ${doc.product.description || ''}`,
-      ].join('\n');
-    }
-    return [`TYPE: ${doc.type}`, `TITLE: ${doc.title}`, `ANSWER: ${doc.answer}`].join('\n');
-  }).join('\n\n---\n\n');
-}
+const TURNS = 12, LENGTH = 1500;
+const wait = ms => new Promise(resolve => { setTimeout(resolve, ms); });
 
 // Asks the Claude assistant (api/chat.js). Calls onText with each piece of the
-// reply as it streams in. Throws when the assistant is not connected or fails,
-// so the caller can fall back to the built-in answers.
+// reply as it streams in. Only real turns are sent: the greeting and the basic
+// answers given while Claude was away are left out, so they cannot mislead it.
 async function askClaude(history, onText) {
-  const response = await fetch('/api/chat', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ messages: history.map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.content })) }),
-  });
+  const messages = history.filter((m, i) => !m.local && !history[i + 1]?.local).slice(-TURNS).map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.content.slice(0, LENGTH) }));
+  const response = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages }) });
   if (!response.ok || !response.headers.get('content-type')?.startsWith('text/plain')) {
     const error = new Error('assistant-unavailable');
-    error.status = response.status;
+    error.reason = (await response.json().catch(() => ({}))).reason || 'busy';
     throw error;
   }
   const reader = response.body.getReader();
@@ -521,22 +42,22 @@ async function askClaude(history, onText) {
 export default function ChatBot() {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState([
-    { role: 'bot', content: "Hello. I'm 23, your personal fashion assistant. Ask me about our products, styling, shipping, payment, or clothing care." },
+    { role: 'bot', local: true, content: "Hello. I'm 23, your personal fashion assistant. Ask me about our products, styling, shipping, payment, or clothing care." },
   ]);
   const [inputValue, setInputValue] = useState('');
   const [isTyping, setIsTyping] = useState(false);
+  const [busy, setBusy] = useState(false);
   const messagesEndRef = useRef(null);
-  const claudeOff = useRef(false); // set when the assistant is not connected, so we stop asking it
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
+  }, [messages, isOpen]);
 
   // Turn every URL / route / handle in a bot message into a real link:
   // internal product links navigate the app (and close the chat), external
   // links open in a new tab.
   const renderMessageContent = (content) => {
-    const parts = String(content).split(LINK_PATTERN);
+    const parts = String(content).replace(/\*\*/g, '').split(LINK_PATTERN);
     return parts.map((part, index) => {
       if (!part) return null;
       if (/^https?:\/\//.test(part)) {
@@ -562,15 +83,14 @@ export default function ChatBot() {
         const product = PRODUCTS.find(item => `/product/${item.id}` === part);
         return (
           <Link key={index} to={part} onClick={() => setIsOpen(false)} className="font-bold underline underline-offset-2 hover:text-black/60">
-            {product ? `Shop ${product.name} ↗` : 'View piece ↗'}
+            {product ? `${product.name} ↗` : 'the piece ↗'}
           </Link>
         );
       }
-      if (/^\/(shop|ai-studio|lookbook|stylist)$/.test(part)) {
-        const labels = { '/shop': 'the Shop', '/ai-studio': 'the 23 Studio', '/lookbook': 'the Lookbook', '/stylist': 'the Stylist' };
+      if (PAGES[part]) {
         return (
           <Link key={index} to={part} onClick={() => setIsOpen(false)} className="font-bold underline underline-offset-2 hover:text-black/60">
-            {labels[part]} ↗
+            {PAGES[part]} ↗
           </Link>
         );
       }
@@ -578,57 +98,33 @@ export default function ChatBot() {
     });
   };
 
+  // Claude answers every message. A short hiccup is tried again; only when it
+  // really cannot be reached does the chat repeat plain store facts instead.
   const handleSend = async (e) => {
     e.preventDefault();
-    if (!inputValue.trim()) return;
-
-    const userMessage = inputValue.trim();
-    const intent = detectIntent(userMessage, messages);
-    const rankedDocs = getRankedDocs(userMessage, intent);
-    const directAnswer = buildDirectAnswer(userMessage, intent, rankedDocs, messages);
-
-    const history = [...messages, { role: 'user', content: userMessage }];
+    const question = inputValue.trim();
+    if (!question || busy) return;
+    const history = [...messages, { role: 'user', content: question }];
     setMessages(history);
     setInputValue('');
+    setBusy(true);
     setIsTyping(true);
-
-    if (!claudeOff.current) {
-      let shown = false;
+    let shown = false, reason = 'busy';
+    const show = (content, local) => { setIsTyping(false); setMessages([...history, { role: 'bot', content, local }]); };
+    for (let attempt = 0; attempt < 2; attempt += 1) {
       try {
-        await askClaude(history, text => {
-          setIsTyping(false);
-          setMessages(shown ? prev => [...prev.slice(0, -1), { role: 'bot', content: text }] : prev => [...prev, { role: 'bot', content: text }]);
-          shown = true;
-        });
+        await askClaude(history, text => { shown = true; show(text); });
+        setBusy(false);
         return;
       } catch (error) {
-        if (error.status === 503) claudeOff.current = true;
-        if (shown) { setIsTyping(false); return; }
+        reason = error.reason || 'busy';
+        if (shown || reason !== 'busy') break;
+        await wait(1200);
       }
     }
-
-    try {
-      let response = directAnswer;
-
-      if (!response) {
-        const hasGroq = Boolean(import.meta.env.VITE_GROQ_API_KEY || import.meta.env.VITE_GROQ_KEY);
-        if (hasGroq && rankedDocs.length) {
-          try {
-            response = await askGroq(userMessage, formatContextForAI(rankedDocs), messages);
-          } catch (error) {
-            console.warn('AI bridge failed, using local RAG fallback:', error);
-          }
-        }
-      }
-
-      if (!response) {
-        response = buildFallbackAnswer(rankedDocs);
-      }
-
-      setMessages(prev => [...prev, { role: 'bot', content: response }]);
-    } finally {
-      setIsTyping(false);
-    }
+    if (!shown) show(reason === 'slow_down' ? 'Give me a few seconds, then send that again.' : offlineAnswer(question), true);
+    setIsTyping(false);
+    setBusy(false);
   };
 
   return (
@@ -699,7 +195,7 @@ export default function ChatBot() {
               />
               <button
                 type="submit"
-                disabled={!inputValue.trim()}
+                disabled={busy || !inputValue.trim()}
                 className="bg-black text-white p-2 rounded-full hover:bg-gray-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 aria-label="Send message"
               >

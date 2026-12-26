@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Move } from 'lucide-react';
 
 // Two live characters. The 3D code is only fetched once this section is close.
 export default function PlayerTeaser() {
@@ -27,7 +28,7 @@ export default function PlayerTeaser() {
         <p>Build a character with your face, your hair and your height. Then try the whole wardrobe on, from the leather to the unreleased.</p>
         <div className="rh-actions"><Link to="/ai-studio" className="btn btn--ink">Make your character</Link></div>
       </div>
-      <div ref={holder} className={`players-stage ${ready ? 'is-ready' : ''}`} role="img" aria-label="Two anime characters wearing Twenty3 jackets" />
+      <div className="players-hold"><div ref={holder} className={`players-stage ${ready ? 'is-ready' : ''}`} role="img" aria-label="Two anime characters wearing Twenty3 jackets" />{ready && <p className="turn-hint"><Move size={12} strokeWidth={1.5} /> Drag to turn</p>}</div>
     </section>
   );
 }

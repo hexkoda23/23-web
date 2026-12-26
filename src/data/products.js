@@ -263,6 +263,7 @@ export const PRODUCTS = [
   },
   {
     id: "top-2",
+    functionalCategory: "tops",
     name: "The Dreamer",
     category: "new",
     price: 25000,
@@ -295,6 +296,7 @@ export const PRODUCTS = [
   },
   {
     id: "top-5",
+    functionalCategory: "tops",
     name: "The Vision",
     category: "new",
     price: 25000,
@@ -477,17 +479,6 @@ export const PRODUCTS = [
     image: "/wardrobe/beanie.jpg",
     description: "Soft-knit premium beanie with signature 23 embroidery for the individual who insists on looking excellent even in cold weather.",
     writeUp: "The Alpine is for the seasons when Lagos surprises you and every other city simply does its worst. Soft-touch knit construction holds heat with the tenacity of someone who has made a decision and is committed to it. The 23 embroidery is precise and understated — visible to people who know what to look for, which is exactly the audience you care about.",
-    sizes: ["One Size"],
-    inStock: true,
-  },
-  {
-    id: "acc-7",
-    name: "The Courier",
-    category: "accessories",
-    price: 32000,
-    image: "/wardrobe/brownbag.jpg",
-    description: "Handcrafted leather in imperial brown. Carries your essentials and an unspoken message about your priorities.",
-    writeUp: "The Courier was designed on the principle that what you carry says as much about you as what you wear. This leather bag carries everything — your phone, your keys, your documents, and a quiet, dignified argument for why craftsmanship matters. The rich brown develops character over time, which means this bag actively improves the longer you own it. Very few things in the world do that. This bag and you, ideally.",
     sizes: ["One Size"],
     inStock: true,
   },

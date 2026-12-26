@@ -4,6 +4,7 @@ import { toon, outline, darken } from './materials';
 import { paintFace, FACE_SIZE } from './face';
 import { headGeometry, headPoint, buildHair, dir } from './hair';
 import { POSES } from './poses';
+import { shoeParts, shoeSize } from './shoes';
 
 const X = V(1, 0, 0), Z = V(0, 0, 1);
 // Hanging hair takes a tip colour at its ends; everything else wears it on top.
@@ -86,27 +87,11 @@ function hand(a, s, kind, scale) {
 
 const SLEEVE = { none: 0, cap: 0.16, short: 0.36, half: 0.5, three: 0.8, long: 0.985 };
 
-function footParts(kind, c, sole) {
-  // built pointing forward from the ankle at the origin (ground is -0.078)
-  const g = -0.078, main = [], dark = [];
-  const body = (heel, toe, h, w, rise) => loft([[-heel, 0.55, 0.62], [-heel + 0.012, 0.86, 1], [-0.01, 0.95, rise], [0.04, 0.98, rise * 0.8], [0.08, 1.1, h * 0.92], [toe - 0.035, 1.1, h * 0.76], [toe - 0.01, 0.82, h * 0.56], [toe, 0.4, h * 0.34]].map(([z, wx, hy]) => ({ c: V(0, g + 0.014 + (hy * 0.062) / 2, z), x: V(1, 0, 0), z: V(0, 1, 0), rx: w * wx, rz: Math.max(0.012, (hy * 0.062) / 2 + 0.004), p: 2.5 })), { seg: 24, caps: true });
-  const slab = (heel, toe, w, h, drop = 0) => loft([[-heel - 0.006, 0.5], [-heel + 0.012, 0.9], [0.0, 0.96], [0.045, 0.98], [0.09, 1.14], [toe - 0.03, 1.1], [toe - 0.004, 0.78], [toe + 0.006, 0.4]].map(([z, wx]) => ({ c: V(0, g + h / 2 - drop, z), x: V(1, 0, 0), z: V(0, 1, 0), rx: w * wx, rz: h / 2, p: 5 })), { seg: 24, caps: true });
-  if (kind === 'boots') { main.push(body(0.058, 0.158, 1.25, 0.044, 1.75), tube([V(0, -0.03, -0.012), V(0, 0.04, -0.012), V(0, 0.12, -0.014)], () => [0.049, 0.056], { rings: 8, seg: 24 })); dark.push(slab(0.06, 0.16, 0.048, 0.036)); }
-  else if (kind === 'oxford') { main.push(body(0.054, 0.156, 1.0, 0.038, 1.35)); dark.push(slab(0.055, 0.157, 0.040, 0.015)); }
-  else if (kind === 'slides') { main.push(tube([V(-0.046, g + 0.03, 0.07), V(-0.03, g + 0.066, 0.066), V(0.03, g + 0.066, 0.066), V(0.046, g + 0.03, 0.07)], () => [0.006, 0.03], { rings: 12, seg: 10, ref: V(0, 0, 1), caps: true })); dark.push(slab(0.058, 0.152, 0.046, 0.026)); }
-  else { // sneakers, low or high
-    main.push(body(0.057, 0.158, 1.15, 0.042, 1.6)); dark.push(slab(0.060, 0.162, 0.046, 0.028));
-    if (kind === 'hightop') main.push(tube([V(0, -0.02, -0.010), V(0, 0.03, -0.012), V(0, 0.062, -0.016)], () => [0.044, 0.052], { rings: 6, seg: 22 }));
-  }
-  const laces = kind === 'slides' || kind === 'oxford' ? [] : [0.03, 0.048, 0.066, 0.084].map((z, i) => tube([V(-0.02, g + 0.088 - i * 0.009, z), V(0, g + 0.096 - i * 0.0095, z + 0.003), V(0.02, g + 0.088 - i * 0.009, z)], () => [0.0032, 0.0032], { rings: 6, seg: 6, caps: true }));
-  return { main: merge(main), sole: merge(dark), laces: laces.length ? merge(laces) : null, c, soleColor: sole };
-}
-
 const PANT = {
-  wide: { r: [[0, 1], [0.3, 1.02], [0.75, 1.2], [1, 1.3]], ease: 0.022, hem: 0.018 },
+  wide: { r: [[0, 1], [0.3, 1.02], [0.75, 1.2], [1, 1.3]], ease: 0.022, hem: 0.040 },
   barrel: { r: [[0, 1], [0.3, 1.26], [0.55, 1.36], [0.85, 1.08], [1, 0.9]], ease: 0.030, hem: 0.05 },
-  straight: { r: [[0, 1], [0.3, 0.98], [1, 0.98]], ease: 0.022, hem: 0.03 },
-  track: { r: [[0, 1], [0.4, 1.04], [0.8, 1.22], [1, 1.28]], ease: 0.018, hem: 0.014 },
+  straight: { r: [[0, 1], [0.3, 0.98], [1, 0.98]], ease: 0.022, hem: 0.044 },
+  track: { r: [[0, 1], [0.4, 1.04], [0.8, 1.22], [1, 1.28]], ease: 0.018, hem: 0.036 },
   jogger: { r: [[0, 1], [0.4, 1.06], [0.8, 1.02], [0.94, 0.86], [1, 0.62]], ease: 0.028, hem: 0.075 },
   slim: { r: [[0, 1], [0.5, 0.82], [1, 0.72]], ease: 0.010, hem: 0.06 },
   shorts: { r: [[0, 1], [0.5, 1.12], [1, 1.24]], ease: 0.030, hem: 0.44 },
@@ -151,8 +136,8 @@ export class Character {
     const { m, cfg } = this, { top, jacket } = this.wear;
     // neck and collarbones
     this.add(this.still, loft([ring(1.30, m.sh * 0.8, 0.07, -0.01), ring(1.352, m.sh * 0.86, 0.062, -0.012), ring(1.382, m.sh * 0.6, 0.052, -0.012), ring(1.402, m.neck * 1.42, m.neck * 1.12, -0.012), ring(1.44, m.neck * 1.03, m.neck * 0.98, -0.010), ring(1.53, m.neck, m.neck, 0.0)], { seg: 40 }), this.skinMat({ neckAt: 1.462 }));
-    // a fitted layer is always underneath
-    const under = torso(m, { hem: 0.80, ease: 0.003, neck: 0.075, rise: 1.375 }).filter(r => r.y < 1.335);
+    // A fitted layer is always underneath. It ends inside the waistband, so it never shows through trousers.
+    const under = torso(m, { hem: this.wear.bottom ? 0.99 : 0.80, ease: 0.003, neck: 0.075, rise: 1.375 }).filter(r => r.y < 1.335);
     this.add(this.still, loft(under, { seg: 40 }), toon({ color: cfg.base, shade: '#8d889c' }), !top);
     if (!top) [-1, 1].forEach(s => this.add(this.still, tube([V(s * 0.082, 1.318, 0.084), V(s * 0.085, 1.372, 0.040), V(s * 0.086, 1.380, -0.02), V(s * 0.084, 1.32, -0.082)], () => [0.014, 0.004], { rings: 14, seg: 8 }), toon({ color: cfg.base, shade: '#8d889c' })));
     if (top) this.garment(top, jacket);
@@ -295,16 +280,6 @@ export class Character {
     this.add(h, merge(frame), toon({ color: dark ? '#141316' : (this.cfg.metal === 'silver' ? '#b9bcc2' : '#caa057'), gloss: 0.8, glossAt: 0.88 }), dark, 0.0008);
   }
 
-  // The Courier: a flared leather tote carried in the left hand.
-  tote(a) {
-    const G = new THREE.Group(), tan = () => toon({ color: '#a5673a', shade: '#8d889c', side: THREE.DoubleSide, rim: 0.6, gloss: 0.22, glossAt: 0.97 }), dark = () => toon({ color: '#7d4a27', shade: '#8d889c', side: THREE.DoubleSide });
-    G.position.set(a.W.x + 0.030, a.W.y - 0.075, a.W.z + 0.012); G.rotation.y = 1.15; this.limbs.add(G);
-    this.add(G, loft([ring(-0.335, 0.098, 0.044, 0, 5), ring(-0.33, 0.102, 0.048, 0, 5), ring(-0.24, 0.118, 0.050, 0, 5), ring(-0.155, 0.138, 0.046, 0, 5)], { seg: 40, caps: true }), tan());
-    [-1, 1].forEach(s => this.add(G, tube([V(-0.052, -0.175, s * 0.044), V(-0.046, -0.08, s * 0.036), V(-0.022, -0.012, s * 0.014), V(0, 0.004, s * 0.008), V(0.022, -0.012, s * 0.014), V(0.046, -0.08, s * 0.036), V(0.052, -0.175, s * 0.044)], () => [0.0085, 0.0035], { rings: 34, seg: 8, caps: true }), tan()));
-    this.add(G, loft([ring(-0.196, 0.131, 0.0495, 0, 5), ring(-0.178, 0.135, 0.0490, 0, 5)], { seg: 40 }), dark());
-    this.add(G, blob(V(0, -0.187, 0.051), 0.012, 0.011, 0.004, 16), toon({ color: '#d5d3cf', shade: '#77757a', gloss: 1, glossAt: 0.9 }));
-  }
-
   // Arms, legs and what covers them. Rebuilt while a pose is changing.
   buildLimbs() {
     this.clear(this.limbs); this.clear(this.low);
@@ -329,8 +304,6 @@ export class Character {
       if (jacket) sleeve(jacket, 0.008);
       if (cfg.wrist !== 'none' && (key === 'l' || cfg.wrist === 'both')) { const p = a.at(0.93), q = a.at(0.955), rr = m.arm * 0.66 + (SLEEVE[(jacket || top)?.sleeve] > 0.8 ? 0.03 : 0.003); if (rr < 0.05) this.add(this.limbs, tube([p, q], () => [rr, rr], { rings: 3, seg: 20 }), toon({ color: cfg.metal === 'silver' ? '#cfd2d6' : '#d9ab4e', gloss: 1, glossAt: 0.86, side: THREE.DoubleSide })); }
     });
-
-    if (cfg.bag === 'tote') this.tote(armPath(m, pose, 1));
 
     // legs
     const lift = m.legs, G = this.low, hipY = 0.865 + lift, foot = pose.feet;
@@ -358,12 +331,8 @@ export class Character {
         });
         this.add(G, g, this.cloth(w, { side: THREE.DoubleSide }));
       }
-      if (shoes) {
-        const k = footParts(shoes.kind, shoes.color, shoes.sole), g = new THREE.Group(); g.position.copy(ankle); g.position.y += 0.009; g.scale.setScalar(1.12); g.rotation.y = s * (P.turn ?? 0.2); g.rotation.x = P.tip || 0; G.add(g);
-        const shiny = shoes.kind === 'oxford' || shoes.kind === 'boots';
-        if (shoes.kind === 'slides') this.add(g, footParts('oxford').main.scale(0.94, 0.9, 0.95), this.skinMat());
-        this.add(g, k.main, toon({ color: shoes.color, shade: '#8d889c', gloss: shiny ? 0.6 : 0.05, glossAt: 0.93 })); this.add(g, k.sole, toon({ color: shoes.sole, shade: '#8d889c' })); if (k.laces) this.add(g, k.laces, toon({ color: shoes.lace || shoes.sole, shade: '#8d889c' }), true, 0.0008);
-      } else { const g = new THREE.Group(); g.position.copy(ankle); g.rotation.y = s * (P.turn ?? 0.2); G.add(g); this.add(g, footParts('oxford').main.scale(0.92, 0.9, 0.96), this.skinMat()); }
+      const g = new THREE.Group(), size = shoes ? shoeSize(m.leg) : 1.06; g.position.copy(ankle); g.position.y += 0.078 * (size - 1); g.scale.setScalar(size); g.rotation.y = s * (P.turn ?? 0.2); g.rotation.x = P.tip || 0; G.add(g);
+      shoeParts(shoes, s, () => this.skinMat(), !w).forEach(part => this.add(g, ...part));
     });
   }
 

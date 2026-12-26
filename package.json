@@ -12,6 +12,7 @@
     "test:growth": "node --test tests/growth.test.js",
     "test:profile": "node --test tests/profile.test.js",
     "test:email": "node --test tests/email.test.js",
+    "test:chat": "node --test tests/chat.test.js",
     "chat:knowledge": "node scripts/chat-site-text.mjs"
   },
   "dependencies": {

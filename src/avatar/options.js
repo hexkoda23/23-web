@@ -41,8 +41,8 @@ export const LOOK_KEYS = Object.keys({ gender: 1, body: 1, facialHair: 1, ...GEN
 const common = {
   face: 'oval', eyes: 'almond', eyeSize: 0.55, eyeGap: 0.5, eyeHeight: 0.5, nose: 0.42, mouthSize: 0.45, lipColor: '', blush: 0.3, mark: 'none', facialHair: 'none', makeup: 'none', makeupColor: '#c0813f', expression: 'smile', headSize: 0.7,
   hairLength: 0.5, hairVolume: 0.5, hairTips: 'none', browColor: '#1a1310', metal: 'gold', base: '#2b2a2c',
-  headwear: 'none', eyewear: 'none', neckwear: 'none', earrings: 'none', wrist: 'none', bag: 'none',
-  jacket: null, top: null, bottom: null, set: null, shoes: 'sneaker', jacketOpen: true, pose: 'relaxed', scene: 'atelier',
+  headwear: 'none', eyewear: 'none', neckwear: 'none', earrings: 'none', wrist: 'none',
+  jacket: null, top: null, bottom: null, set: null, shoes: 'sneaker', jacketOpen: true, jacketOff: false, pose: 'relaxed', scene: 'atelier',
 };
 export const PLAYERS = {
   ada: { ...common, gender: 'woman', name: 'Ada', ...GENDERS.woman.face, body: GENDERS.woman.body, skin: '#7a4b33', hair: 'boxbraids', hairColor: '#1b1411', hairTips: '#e4551f', eyes: 'cat', eyeColor: '#a8732f', makeup: 'liner', earrings: 'hoops', jacket: 'jacket-wrap-orange', top: 'halo-tee-white', bottom: 'script-wide-black', pose: 'hip' },
@@ -51,8 +51,8 @@ export const PLAYERS = {
 
 const any = list => list[Math.floor(Math.random() * list.length)];
 export function randomOutfit() {
-  if (Math.random() < 0.2) return { set: any(RAIL.sets).id, jacket: null, top: Math.random() < 0.5 ? null : 'halo-tee-white', shoes: any(SHOES.slice(0, 3)).id };
-  return { set: null, jacket: Math.random() < 0.45 ? any(RAIL.jackets).id : null, top: any(RAIL.tops).id, bottom: any(RAIL.bottoms).id, shoes: any(SHOES.slice(0, 5)).id, jacketOpen: true };
+  if (Math.random() < 0.2) return { set: any(RAIL.sets).id, jacket: null, jacketOff: false, top: Math.random() < 0.5 ? null : 'halo-tee-white', shoes: any(SHOES.slice(0, 3)).id };
+  return { set: null, jacketOff: false, jacket: Math.random() < 0.45 ? any(RAIL.jackets).id : null, top: any(RAIL.tops).id, bottom: any(RAIL.bottoms).id, shoes: any(SHOES.slice(0, 5)).id, jacketOpen: true };
 }
 export function randomCharacter() {
   const gender = any(Object.keys(GENDERS)), G = GENDERS[gender], hairColor = any(HAIR_COLORS.slice(0, Math.random() < 0.7 ? 4 : HAIR_COLORS.length));

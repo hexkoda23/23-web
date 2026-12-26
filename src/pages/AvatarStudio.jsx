@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Camera, Download, Dices, Glasses, Move, RotateCw, ScanFace, Shirt, ShoppingBag, SlidersHorizontal, Smile, Undo2, Waves, X } from 'lucide-react';
-import { Stage, hairThumbs, faceCrop } from '../avatar/stage';
+import { Camera, Download, Dices, Glasses, Maximize2, Move, Pause, Play, RotateCcw, RotateCw, ScanFace, Shirt, ShoppingBag, SlidersHorizontal, Smile, Undo2, Waves, X } from 'lucide-react';
+import { Stage, hairThumbs, shoeThumbs, faceCrop } from '../avatar/stage';
 import { RAIL, SHOES, EXTRAS, dress, wornProducts, wearProduct } from '../avatar/wardrobe';
 import * as O from '../avatar/options';
 import { useCart } from '../contexts/CartContext';
@@ -63,9 +63,9 @@ export default function AvatarStudio() {
   const [picking, setPicking] = useState(!asked || !saved || params.has('welcome'));
   const [tab, setTab] = useState('outfit');
   const [rack, setRack] = useState(() => (asked ? RACKS.find(([id]) => RAIL[id]?.some(w => w.id === wanted))?.[0] : null) || 'all');
-  const [zoomed, setZoomed] = useState(false), [look, setLook] = useState(false), [busy, setBusy] = useState(false), [broken, setBroken] = useState(false);
-  const [thumbs, setThumbs] = useState({}), [canUndo, setCanUndo] = useState(false);
-  const holder = useRef(null), stage = useRef(null), past = useRef([]), lastEdit = useRef(0), panel = useRef(null), looks = useRef({});
+  const [view, setView] = useState('body'), [full, setFull] = useState(false), [spin, setSpin] = useState(false), [look, setLook] = useState(false), [busy, setBusy] = useState(false), [broken, setBroken] = useState(false);
+  const [thumbs, setThumbs] = useState({}), [shoePics, setShoePics] = useState({}), [canUndo, setCanUndo] = useState(false);
+  const holder = useRef(null), stage = useRef(null), past = useRef([]), lastEdit = useRef(0), panel = useRef(null), looks = useRef({}), opener = useRef(null), closer = useRef(null);
 
   useEffect(() => {
     try { stage.current = new Stage(holder.current); } catch { setBroken(true); return undefined; }
@@ -80,7 +80,20 @@ export default function AvatarStudio() {
     return () => cancelAnimationFrame(id);
   }, [cfg, picking]);
   useEffect(() => { if (!picking) saveCharacter(uid, cfg); }, [cfg, picking, uid]);
-  useEffect(() => { stage.current?.setFocus(zoomed && !picking ? 'head' : 'body'); }, [zoomed, picking]);
+  useEffect(() => { stage.current?.setFocus(picking ? 'body' : view); }, [view, picking]);
+  useEffect(() => { stage.current?.spin(spin); }, [spin]);
+  // Full view covers the whole screen. Escape or the cross brings the studio back.
+  useEffect(() => {
+    if (!full) return undefined;
+    const back = opener.current, keys = e => {
+      if (e.key === 'Escape') setFull(false);
+      if (e.key === 'ArrowLeft') stage.current?.turn(-0.6);
+      if (e.key === 'ArrowRight') stage.current?.turn(0.6);
+    };
+    const before = document.documentElement.style.overflow;
+    stage.current?.setFull(true); document.documentElement.style.overflow = 'hidden'; window.addEventListener('keydown', keys); closer.current?.focus({ preventScroll: true });
+    return () => { stage.current?.setFull(false); document.documentElement.style.overflow = before; window.removeEventListener('keydown', keys); setSpin(false); requestAnimationFrame(() => back?.focus({ preventScroll: true })); };
+  }, [full]);
 
   const set = useCallback(change => setCfg(now => {
     const t = Date.now();
@@ -89,7 +102,7 @@ export default function AvatarStudio() {
     return { ...now, ...(typeof change === 'function' ? change(now) : change) };
   }), []);
   const undo = () => { const last = past.current.pop(); if (last) setCfg(last); lastEdit.current = 0; setCanUndo(past.current.length > 0); };
-  const choose = id => { setTab(id); setZoomed(id === 'face' || id === 'hair'); panel.current?.scrollTo({ top: 0 }); };
+  const choose = id => { setTab(id); setView(id === 'face' || id === 'hair' ? 'head' : id === 'outfit' && rack === 'shoes' ? 'feet' : 'body'); panel.current?.scrollTo({ top: 0 }); };
   const start = who => { setCfg(who); setPicking(false); choose('outfit'); };
   const setBody = (key, value) => set(now => ({ body: { ...now.body, [key]: value } }));
   // Switching keeps the outfit and remembers each face, so going back loses nothing.
@@ -109,19 +122,29 @@ export default function AvatarStudio() {
     return () => { live = false; clearTimeout(wait); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, picking, cfg.gender, cfg.skin, cfg.hairColor]);
+  // The shoes are drawn as they are worn, so every tile shows the real pair.
+  useEffect(() => {
+    if (tab !== 'outfit' || picking || !['all', 'shoes'].includes(rack) || shoePics.key === cfg.skin) return undefined;
+    let live = true; const key = cfg.skin;
+    const wait = setTimeout(() => { const made = { key }; shoeThumbs(SHOES, cfg, (id, src) => { made[id] = src; return live; }).then(() => { if (live) setShoePics(made); }).catch(() => {}); }, rack === 'shoes' ? 60 : 900);
+    return () => { live = false; clearTimeout(wait); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, picking, rack, cfg.skin, shoePics.key]);
   const eyeThumbs = useMemo(() => (tab === 'face' && !picking ? Object.fromEntries(O.EYES.map(([id]) => [id, faceCrop({ ...cfg, eyes: id, expression: 'calm' }, [548, 470, 300, 200])])) : {}), [tab, picking, cfg]);
 
   const products = useMemo(() => wornProducts(cfg), [cfg]);
   const total = products.filter(canOrder).reduce((sum, p) => sum + p.price, 0);
-  const clothes = dress(cfg);
+  const clothes = dress(cfg), jacketAway = cfg.jacketOff && dress({ ...cfg, jacketOff: false }).jacket;
   const wear = (kind, id) => set(now => {
     if (kind === 'shoes') return { shoes: now.shoes === id ? 'none' : id };
     if (kind === 'extras') { const e = RAIL.extras.find(x => x.id === id); return { [e.slot]: now[e.slot] === e.value ? 'none' : e.value }; }
-    if (kind === 'sets') return now.set === id ? { set: null } : { set: id, jacket: null, jacketOpen: false };
+    if (kind === 'sets') return now.set === id ? { set: null } : { set: id, jacket: null, jacketOpen: false, jacketOff: false };
+    if (kind === 'jackets' && id === 'off') return { jacketOff: true };
+    if (kind === 'jackets' && now.jacket === id && !now.set) return { jacketOff: !now.jacketOff };
     const key = { jackets: 'jacket', tops: 'top', bottoms: 'bottom' }[kind];
-    return { [key]: now[key] === id && !now.set ? null : id, set: null, ...(now.set && kind === 'jackets' ? { jacketOpen: true } : {}) };
+    return { [key]: now[key] === id && !now.set ? null : id, set: null, ...(kind === 'jackets' ? { jacketOff: false, ...(now.set ? { jacketOpen: true } : {}) } : {}) };
   });
-  const isOn = (kind, id) => (kind === 'extras' ? RAIL.extras.some(x => x.id === id && cfg[x.slot] === x.value) : kind === 'shoes' ? cfg.shoes === id : kind === 'sets' ? cfg.set === id : !cfg.set && cfg[{ jackets: 'jacket', tops: 'top', bottoms: 'bottom' }[kind]] === id) || (kind === 'tops' && cfg.set && clothes.top?.id === id);
+  const isOn = (kind, id) => (kind === 'jackets' && (id === 'off' || cfg.jacketOff) ? id === 'off' && !clothes.jacket : kind === 'extras' ? RAIL.extras.some(x => x.id === id && cfg[x.slot] === x.value) : kind === 'shoes' ? cfg.shoes === id : kind === 'sets' ? cfg.set === id : !cfg.set && cfg[{ jackets: 'jacket', tops: 'top', bottoms: 'bottom' }[kind]] === id) || (kind === 'tops' && cfg.set && clothes.top?.id === id);
   const save = async () => {
     setBusy(true);
     try {
@@ -134,7 +157,7 @@ export default function AvatarStudio() {
 
   return (
     <div className="av" style={{ '--s1': scene.stops[0], '--s2': scene.stops[1], '--s3': scene.stops[2], '--si': scene.ink }}>
-      <section className={`av-app ${picking ? 'is-picking' : ''}`}>
+      <section className={`av-app ${picking ? 'is-picking' : ''} ${full ? 'is-full' : ''}`} {...(full ? { role: 'dialog', 'aria-modal': true, 'aria-label': `${cfg.name || 'Your character'}, full view` } : {})}>
         <div className="av-stage">
           <div ref={holder} className="av-canvas" role="img" aria-label={picking ? 'Two characters, Ada and Tobi' : `${cfg.name || 'Your character'} wearing ${products.map(p => p.name).join(', ') || 'no pieces yet'}`} />
           {broken && <p className="av-broken">This browser cannot show 3D. <Link to="/stylist">Use the stylist instead</Link>.</p>}
@@ -155,12 +178,28 @@ export default function AvatarStudio() {
               <div className="av-tools">
                 <button type="button" onClick={undo} disabled={!canUndo} aria-label="Undo" title="Undo"><Undo2 size={18} strokeWidth={1.5} /></button>
                 <button type="button" onClick={() => set(O.randomOutfit())} aria-label="Style me at random" title="Style me"><Dices size={18} strokeWidth={1.5} /></button>
-                <button type="button" onClick={() => setZoomed(!zoomed)} aria-pressed={zoomed} aria-label={zoomed ? 'Show the whole outfit' : 'Look closer at the face'} title="Face or full look"><ScanFace size={18} strokeWidth={1.5} /></button>
+                <button type="button" onClick={() => setView(view === 'head' ? 'body' : 'head')} aria-pressed={view === 'head'} aria-label={view === 'head' ? 'Show the whole outfit' : 'Look closer at the face'} title="Face or full look"><ScanFace size={18} strokeWidth={1.5} /></button>
                 <button type="button" onClick={() => stage.current?.turn(Math.PI)} aria-label="Turn around" title="Turn around"><RotateCw size={18} strokeWidth={1.5} /></button>
               </div>
+              <button ref={opener} type="button" className="av-open" onClick={() => { setView('body'); setFull(true); }}><Maximize2 size={15} strokeWidth={1.6} /> Full view</button>
               {next && <Link className="av-next" to={next}>Done, continue</Link>}
-              {clothes.jacket && <button type="button" className="av-zip" onClick={() => set({ jacketOpen: !cfg.jacketOpen })}>{cfg.jacketOpen ? 'Close jacket' : 'Open jacket'}</button>}
-              <p className="av-hint"><Move size={12} strokeWidth={1.5} /> Drag to turn</p>
+              {(clothes.jacket || jacketAway) && <div className="av-zip">
+                {clothes.jacket && <button type="button" onClick={() => set({ jacketOpen: !cfg.jacketOpen })}>{cfg.jacketOpen ? 'Close jacket' : 'Open jacket'}</button>}
+                <button type="button" onClick={() => set({ jacketOff: !cfg.jacketOff })}>{clothes.jacket ? 'Take off jacket' : 'Put jacket on'}</button>
+              </div>}
+              <p className="av-hint"><Move size={12} strokeWidth={1.5} /> {full ? 'Drag to turn and tilt. Pinch or scroll to zoom.' : 'Drag to turn'}</p>
+              {full && <>
+                <button ref={closer} type="button" className="av-close" onClick={() => setFull(false)} aria-label="Close full view"><X size={22} strokeWidth={1.4} /></button>
+                <div className="av-full">
+                  <div className="av-views" role="group" aria-label="Look at">{[['body', 'Whole look'], ['head', 'Face'], ['feet', 'Shoes']].map(([id, name]) => <button key={id} type="button" aria-pressed={view === id} onClick={() => { if (view === id) stage.current?.setFocus(id); setView(id); }}>{name}</button>)}</div>
+                  <div className="av-turns">
+                    <button type="button" onClick={() => stage.current?.turn(-Math.PI / 4)} aria-label="Turn left"><RotateCcw size={19} strokeWidth={1.5} /></button>
+                    <button type="button" onClick={() => setSpin(!spin)} aria-pressed={spin} aria-label={spin ? 'Stop turning' : 'Keep turning'}>{spin ? <Pause size={19} strokeWidth={1.5} /> : <Play size={19} strokeWidth={1.5} />}</button>
+                    <button type="button" onClick={() => stage.current?.turn(Math.PI / 4)} aria-label="Turn right"><RotateCw size={19} strokeWidth={1.5} /></button>
+                    <button type="button" onClick={save} disabled={busy} aria-label="Save the picture"><Download size={19} strokeWidth={1.5} /></button>
+                  </div>
+                </div>
+              </>}
             </>
           )}
         </div>
@@ -170,13 +209,13 @@ export default function AvatarStudio() {
             <div className="av-tabs" role="tablist" aria-label="Edit">{TABS.map(([id, name, icon]) => { const TabIcon = icon; return <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => choose(id)}><TabIcon size={19} strokeWidth={1.4} /><span>{name}</span></button>; })}</div>
             <div className="av-panel" ref={panel} role="tabpanel" aria-label={tab}>
               {tab === 'outfit' && <>
-                <div className="av-racks" role="group" aria-label="Kind of piece">{[['all', `All ${FITS}`], ...RACKS].map(([id, name]) => <button key={id} type="button" aria-pressed={rack === id} onClick={() => { setRack(id); panel.current?.scrollTo({ top: 0 }); }}>{name}</button>)}</div>
+                <div className="av-racks" role="group" aria-label="Kind of piece">{[['all', `All ${FITS}`], ...RACKS].map(([id, name]) => <button key={id} type="button" aria-pressed={rack === id} onClick={() => { setRack(id); setView(id === 'shoes' ? 'feet' : 'body'); panel.current?.scrollTo({ top: 0 }); }}>{name}</button>)}</div>
                 {RACKS.filter(([id]) => rack === 'all' || rack === id).map(([kind, title]) => {
-                  const list = rack === 'all' ? onRack(kind).filter(w => w.product) : onRack(kind);
+                  const list = rack === 'all' && kind !== 'shoes' ? onRack(kind).filter(w => w.product) : onRack(kind);
                   return <section key={kind} className="av-rack" aria-label={title}>
                     {rack === 'all' && <h3>{title} <span>{list.length}</span></h3>}
-                    <div className="av-clothes">{list.map(w => <button key={w.id} type="button" aria-pressed={Boolean(isOn(kind, w.id))} onClick={() => wear(kind, w.id)}>
-                      {w.product ? <img src={picture(w)} alt="" loading="lazy" /> : <i style={{ '--c': w.color || 'transparent', '--d': w.sole || 'transparent' }} />}
+                    <div className="av-clothes">{kind === 'jackets' && <button type="button" aria-pressed={isOn('jackets', 'off')} onClick={() => wear('jackets', 'off')}><i className="is-off" /><span>No jacket</span><small>Show what is under it</small></button>}{list.map(w => <button key={w.id} type="button" aria-pressed={Boolean(isOn(kind, w.id))} onClick={() => wear(kind, w.id)}>
+                      {kind === 'shoes' ? (shoePics[w.id] ? <img className="is-shoe" src={shoePics[w.id]} alt="" /> : <i />) : w.product ? <img src={picture(w)} alt="" loading="lazy" /> : <i />}
                       <span>{w.product ? (w.product.collectionName ? `${w.product.collectionName}, ${w.product.colorName}` : w.product.name) : w.name}</span>
                       <small>{w.product ? priceLabel(w.product) : w.kind ? 'For styling only' : ''}</small></button>)}</div>
                   </section>;
@@ -208,7 +247,7 @@ export default function AvatarStudio() {
                 <Group title="Skin"><Swatches label="Skin" list={O.SKINS} value={cfg.skin} onPick={skin => set({ skin })} /></Group>
               </>}
               {tab === 'extras' && <>
-                {[['headwear', 'Headwear'], ['eyewear', 'Eyewear'], ['bag', 'Bag'], ['neckwear', 'Neck'], ['earrings', 'Earrings'], ['wrist', 'Wrist']].map(([key, name]) => <Group key={key} title={name}><Pills label={name} list={EXTRAS[key]} value={cfg[key] || 'none'} onPick={v => set({ [key]: v })} /></Group>)}
+                {[['headwear', 'Headwear'], ['eyewear', 'Eyewear'], ['neckwear', 'Neck'], ['earrings', 'Earrings'], ['wrist', 'Wrist']].map(([key, name]) => <Group key={key} title={name}><Pills label={name} list={EXTRAS[key]} value={cfg[key] || 'none'} onPick={v => set({ [key]: v })} /></Group>)}
                 <Group title="Metal"><Pills label="Metal" list={[['gold', 'Gold'], ['silver', 'Silver']]} value={cfg.metal} onPick={metal => set({ metal })} /></Group>
                 <Group title="Base layer"><Swatches label="Base layer" list={['#2b2a2c', '#f1efea', '#8f8b84', '#5c1122', '#123a28', '#e4551f']} value={cfg.base} onPick={base => set({ base })} /></Group>
               </>}
@@ -216,7 +255,7 @@ export default function AvatarStudio() {
                 <Group title="Pose"><Pills label="Pose" list={O.POSE_LIST} value={cfg.pose} onPick={pose => set({ pose })} /></Group>
                 <Group title="Backdrop"><div className="av-scenes" role="group" aria-label="Backdrop">{O.SCENES.map(s => <button key={s.id} type="button" aria-pressed={cfg.scene === s.id} onClick={() => set({ scene: s.id })}><i style={{ background: `linear-gradient(${s.stops.join(',')})` }} /><span>{s.name}</span></button>)}</div></Group>
                 <button type="button" className="btn btn--line av-save" onClick={save} disabled={busy}><Download size={15} strokeWidth={1.5} /> {busy ? 'Saving' : 'Save the picture'}</button>
-                <button type="button" className="av-again" onClick={() => { setPicking(true); setZoomed(false); }}>Start with someone new</button>
+                <button type="button" className="av-again" onClick={() => { setPicking(true); setView('body'); }}>Start with someone new</button>
               </>}
             </div>
             <div className="av-bar"><p><strong>{products.length} {products.length === 1 ? 'piece' : 'pieces'}</strong><span>{total ? naira(total) : 'Nothing to buy yet'}</span></p><button type="button" className="av-icon" onClick={save} disabled={busy} aria-label="Save the picture"><Download size={18} strokeWidth={1.5} /></button><button type="button" className="btn btn--ink" onClick={() => setLook(true)}><ShoppingBag size={15} strokeWidth={1.5} /> Get the look</button></div>

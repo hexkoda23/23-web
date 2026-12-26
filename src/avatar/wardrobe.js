@@ -37,12 +37,12 @@ export const RAIL = { jackets: known(TOPS.filter(w => w.layer === 'outer')), top
 
 // Shoes and extras. Those with a product can be bought; the rest finish the picture.
 export const SHOES = [
-  { id: 'sneaker', name: 'White sneaker', kind: 'sneaker', color: '#f4f2ed', sole: '#dcd8d0' },
-  { id: 'sneaker-black', name: 'Black sneaker', kind: 'sneaker', color: '#1e1d1e', sole: '#f2efe9' },
-  { id: 'hightop', name: 'Orange high-top', kind: 'hightop', color: '#e4551f', sole: '#f7f4ee', lace: '#ffffff' },
-  { id: 'shoe-1', name: 'The Oxford', kind: 'oxford', color: '#19181a', sole: '#0f0e10', product: find('shoe-1') },
-  { id: 'boots', name: 'Black boot', kind: 'boots', color: '#201d1c', sole: '#0f0e10' },
-  { id: 'slides', name: 'Slides', kind: 'slides', color: '#1e1d1e', sole: '#e9e5dc' },
+  { id: 'sneaker', name: 'White sneaker', kind: 'sneaker', color: '#f6f4ef', sole: '#ffffff', accent: '#d9d5cb', grip: '#c9a877', lace: '#ffffff', tab: '#e4551f' },
+  { id: 'sneaker-black', name: 'Black sneaker', kind: 'sneaker', color: '#2a292b', sole: '#f4f1ea', accent: '#f4f1ea', grip: '#c9a877', lace: '#f4f1ea' },
+  { id: 'hightop', name: 'Orange high-top', kind: 'hightop', color: '#e4551f', sole: '#f7f4ee', accent: '#f7f4ee', grip: '#c9a877', lace: '#ffffff' },
+  { id: 'shoe-1', name: 'The Oxford', kind: 'oxford', color: '#232226', sole: '#1b1a1c', lace: '#3a383c', sock: '#26252a', product: find('shoe-1') },
+  { id: 'boots', name: 'Black boot', kind: 'boots', color: '#2b2624', sole: '#1c1a1a', lace: '#4a4340' },
+  { id: 'slides', name: 'Slides', kind: 'slides', color: '#29282a', sole: '#efebe2', accent: '#e4551f' },
   { id: 'none', name: 'Barefoot' },
 ];
 export const EXTRAS = {
@@ -51,7 +51,6 @@ export const EXTRAS = {
   neckwear: [['none', 'None'], ['chain', 'Chain'], ['pendant', 'Pendant'], ['scarf', 'The Nomad scarf', 'acc-4']],
   earrings: [['none', 'None'], ['studs', 'Studs'], ['hoops', 'Hoops'], ['drops', 'Drops']],
   wrist: [['none', 'None'], ['one', 'One cuff'], ['both', 'Both wrists']],
-  bag: [['none', 'None'], ['tote', 'The Courier bag', 'acc-7']],
 };
 
 // Accessories from the shop, so the studio can show every active piece in one place.
@@ -62,6 +61,8 @@ export function dress(cfg) {
   const set = cfg.set && pick(RAIL.sets, cfg.set);
   let topW = pick(RAIL.tops, cfg.top), jacket = pick(RAIL.jackets, cfg.jacket), bottom = pick(RAIL.bottoms, cfg.bottom);
   if (set) { bottom = set.lower; if (set.upper.layer === 'outer') jacket = set.upper; else topW = set.upper; }
+  // Taken off, the jacket stays chosen so it can go straight back on.
+  if (cfg.jacketOff) jacket = null;
   const shoes = SHOES.find(s => s.id === cfg.shoes);
   return { top: topW, jacket, bottom, set, shoes: shoes?.kind ? shoes : null };
 }
@@ -69,7 +70,7 @@ export function wornProducts(cfg) {
   const { set } = dress(cfg), out = [];
   const setOuter = set?.upper.layer === 'outer';
   if (set) out.push(set.product);
-  if (cfg.jacket && !setOuter) out.push(find(cfg.jacket));
+  if (cfg.jacket && !setOuter && !cfg.jacketOff) out.push(find(cfg.jacket));
   if (cfg.top && !(set && !setOuter)) out.push(find(cfg.top));
   if (cfg.bottom && !set) out.push(find(cfg.bottom));
   out.push(SHOES.find(s => s.id === cfg.shoes)?.product);
@@ -80,8 +81,8 @@ export function wornProducts(cfg) {
 // Which slot a catalogue piece belongs to, for links from product pages.
 export function wearProduct(cfg, id) {
   const next = { ...cfg };
-  if (pick(RAIL.sets, id)) return { ...next, set: id, jacket: null, jacketOpen: false };
-  if (pick(RAIL.jackets, id)) return { ...next, jacket: id, set: null };
+  if (pick(RAIL.sets, id)) return { ...next, set: id, jacket: null, jacketOpen: false, jacketOff: false };
+  if (pick(RAIL.jackets, id)) return { ...next, jacket: id, set: null, jacketOff: false };
   if (pick(RAIL.tops, id)) return { ...next, top: id, set: null };
   if (pick(RAIL.bottoms, id)) return { ...next, bottom: id, set: null };
   if (SHOES.some(s => s.id === id)) return { ...next, shoes: id };

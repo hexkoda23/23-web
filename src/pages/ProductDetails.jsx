@@ -277,7 +277,7 @@ export default function ProductDetails() {
                   animate={{ y: '0%', opacity: 1 }}
                   transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1], delay: 0.15 }}
                 >
-                  {isUnreleased ? 'Price on release' : `₦${Number(product.price).toLocaleString('en-NG')}`}
+                  {priceLabel(product)}
                 </motion.p>
               </div>
             </div>
@@ -502,7 +502,7 @@ export default function ProductDetails() {
         </div>
       </div>
       <div className={`buybar ${showBar ? 'is-shown' : ''}`} inert={!showBar}>
-        <div><strong>{product.collectionName || product.name}</strong><span>{isUnreleased ? 'Price on release' : `₦${Number(product.price).toLocaleString('en-NG')}`}{selectedSize && ` · Size ${selectedSize}`}</span></div>
+        <div><strong>{product.collectionName || product.name}</strong><span>{priceLabel(product)}{selectedSize && ` · Size ${selectedSize}`}</span></div>
         <button onClick={buyFromBar} disabled={cannotBuy}>{needsSize && !cannotBuy ? 'Choose size' : buyLabel}</button>
       </div>
     </div>
