@@ -1,6 +1,6 @@
 {
   "rewrites": [
-    { "source": "/((?!api/).*)", "destination": "/" }
+    { "source": "/((?!api/|assets/).*)", "destination": "/" }
   ],
   "functions": {
     "api/growth-cron.js": { "maxDuration": 60 }

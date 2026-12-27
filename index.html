@@ -3,6 +3,31 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+    <script>
+      // While the site is being updated, a page can ask for a file that has just been replaced. Load the
+      // page again to get the new one: three times in a minute at most, then say so instead of staying blank.
+      (function () {
+        var busy = false;
+        function again() {
+          if (busy || !navigator.onLine) return;
+          busy = true;
+          var tries = [];
+          try { tries = JSON.parse(sessionStorage.getItem('23_reloads') || '[]').filter(function (t) { return Date.now() - t < 60000; }); } catch (e) { tries = [0, 0, 0]; }
+          if (tries.length < 3) {
+            try { sessionStorage.setItem('23_reloads', JSON.stringify(tries.concat(Date.now()))); } catch (e) { return; }
+            setTimeout(function () { location.reload(); }, 800 + tries.length * 2500);
+            return;
+          }
+          var root = document.getElementById('root');
+          if (root && !root.firstChild) root.innerHTML = '<div style="padding:30vh 24px 0;text-align:center;font:16px/1.6 Helvetica,Arial,sans-serif;color:#171717"><p>We are updating the site. Please try again in a minute.</p><p><a href="" style="color:inherit">Try again</a></p></div>';
+        }
+        window.addEventListener('error', function (event) {
+          var el = event.target, url = el && (el.src || el.href);
+          if (url && /^(SCRIPT|LINK)$/.test(el.tagName) && url.indexOf(location.origin + '/assets/') === 0) again();
+        }, true);
+        window.addEventListener('vite:preloadError', again);
+      })();
+    </script>
     <title>TWENTY3™ — Your work, on your back</title>
     <meta name="description" content="Clothing that advertises your work. Every Twenty3 piece carries a code that opens your page, so anyone who notices you can see what you make and hire you. Made in Lagos." />
     <meta property="og:type" content="website" />
