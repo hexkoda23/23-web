@@ -384,3 +384,18 @@
 }
 .gift-note { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border: 1px solid var(--line); background: #fff; font-size: 13px; line-height: 1.5; }
 .gift-note svg { flex: none; margin-top: 2px; }
+
+/* The puzzle under each piece's story */
+.puzzle { padding: 24px 0 0; border-top: 1px solid var(--line); }
+.puzzle h3 { margin: 0; font-family: var(--font-display); font-size: 26px; font-weight: 400; line-height: 1.2; }
+.puzzle-code { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 16px 0; font: 500 17px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .12em; }
+.puzzle-clue { margin: 0 0 18px; font-size: 14px; line-height: 1.6; }
+.puzzle label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 500; }
+.puzzle-row { display: flex; gap: 8px; }
+.puzzle-row input { flex: 1; min-width: 0; height: 48px; padding: 0 14px; border: 1px solid #8a8a8a; background: #fff; font-size: 16px; }
+.puzzle-row button { flex: none; height: 48px; padding: 0 22px; background: #111; color: #fff; font-size: 14px; font-weight: 500; }
+.puzzle-row button:disabled { background: #767676; }
+.puzzle-result { min-height: 22px; margin: 8px 0; font-size: 14px; line-height: 1.5; }
+.puzzle-result a { text-decoration: underline; font-weight: 500; }
+.puzzle-note { margin: 0; color: #595959; font-size: 13px; line-height: 1.5; }
+.puzzle-right { margin: 0; padding: 14px 16px; border: 1px solid #166534; color: #14532d; font-size: 14px; line-height: 1.5; }

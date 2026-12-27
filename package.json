@@ -14,6 +14,7 @@
     "test:email": "node --test tests/email.test.js",
     "test:account": "node --test tests/account.test.js",
     "test:offers": "node --test tests/offers.test.js",
+    "test:puzzle": "node --test tests/puzzle.test.js",
     "test:chat": "node --test tests/chat.test.js",
     "chat:knowledge": "node scripts/chat-site-text.mjs"
   },

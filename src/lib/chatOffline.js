@@ -33,7 +33,7 @@ function named(text) {
 }
 
 const FACTS = [
-  [/ (discount|discounts|promo|coupon|offer|offers|sale|first order|free piece|free gift|15) /, BRAND_FACTS.offers],
+  [/ (discount|puzzle|discounts|promo|coupon|offer|offers|sale|first order|free piece|free gift|15) /, BRAND_FACTS.offers],
   [/ (return|returns|refund|refunds|exchange|exchanges) /, BRAND_FACTS.policies],
   [/ (deliver|delivers|delivery|delivered|ship|ships|shipping) /, BRAND_FACTS.shipping],
   [/ (opay|bank|account number|account name|transfer|how (do|can) i pay|how to pay|payment|pay) /, BRAND_FACTS.payment],

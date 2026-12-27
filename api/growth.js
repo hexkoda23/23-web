@@ -9,6 +9,7 @@ import { EDITION_NAMES } from '../server/weekly-letter.js';
 import { creativesOverview, setFeatured, slumBookOverview } from '../server/community-store.js';
 import { acceptCreative, savedTemplate, setApplicationStatus } from '../server/acceptance.js';
 import { PRODUCTS } from '../src/data/products.js';
+import { nextRound, puzzleOverview, setPuzzle } from '../server/puzzle-store.js';
 import { chatStatus, removeChatKey, saveChatKey } from '../server/chat-store.js';
 
 const docId = value => { if (!/^[a-zA-Z0-9_-]{1,128}$/.test(value || '')) throw new HttpError(400, 'Invalid record.'); return value; };
@@ -22,7 +23,7 @@ export default async function handler(req, res) {
     if (req.method === 'GET') {
       const days = [7, 30, 90].includes(Number(req.query.days)) ? Number(req.query.days) : 30;
       const since = Date.now() - days * 86400000;
-      const [events, orders, settings, opportunities, runs, campaigns, accounts, letter, creatives, slumBook, signatures, chat] = await Promise.all([
+      const [events, orders, settings, opportunities, runs, campaigns, accounts, letter, creatives, slumBook, signatures, chat, puzzle] = await Promise.all([
         db.collection('_growth_events').where('at', '>=', since).orderBy('at', 'desc').limit(5001).get(),
         db.collection('orders').where('createdAt', '>=', timestamp.fromMillis(since)).orderBy('createdAt', 'desc').limit(301).get(),
         db.collection('_growth_settings').doc('workspace').get(),
@@ -35,6 +36,7 @@ export default async function handler(req, res) {
         slumBookOverview(db),
         signaturesOverview(db),
         chatStatus(db),
+        puzzleOverview(db),
       ]);
       const eventRows = events.docs.slice(0, 5000).map(d => d.data());
       const orderRows = orders.docs.slice(0, 300).map(d => {
@@ -46,7 +48,7 @@ export default async function handler(req, res) {
       const reviews = orderRows.length ? await db.getAll(...orderRows.map(o => db.collection('_growth_order_reviews').doc(o.id))) : [];
       return res.status(200).json({
         ...summarize(eventRows, orderRows, reviews.filter(d => d.exists).map(d => ({ id: d.id, ...d.data() }))),
-        letter, creatives, slumBook, signatures, chat, ownerUid: owner.uid, days, siteUrl: process.env.SITE_URL || '', sampled: events.size > 5000 || orders.size > 300, accountListTruncated: !!accounts.pageToken,
+        letter, creatives, slumBook, signatures, chat, puzzle, ownerUid: owner.uid, days, siteUrl: process.env.SITE_URL || '', sampled: events.size > 5000 || orders.size > 300, accountListTruncated: !!accounts.pageToken,
         settings: { ...DEFAULT_SETTINGS, ...settings.data() },
         configured: { search: !!process.env.SERPAPI_API_KEY, analytics: !!process.env.CRON_SECRET && !!process.env.SITE_URL, cron: !!process.env.CRON_SECRET, email: emailConfigured() },
         dailyLimit: Math.min(5, Math.max(1, Number(process.env.RESEARCH_DAILY_LIMIT) || 2)),
@@ -65,6 +67,10 @@ export default async function handler(req, res) {
       await saveChatKey(db, input.key, owner);
     } else if (input.action === 'chat_key_remove') {
       await removeChatKey(db);
+    } else if (input.action === 'puzzle_switch') {
+      await setPuzzle(db, input.enabled === true);
+    } else if (input.action === 'puzzle_next') {
+      await nextRound(db);
     } else if (input.action === 'research') {
       return res.status(200).json(await runResearch());
     } else if (input.action === 'letter_test') {

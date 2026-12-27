@@ -7,7 +7,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { track } from '../lib/analytics';
 import { freeDelivery, naira, FREE_DELIVERY_FROM } from '../lib/price';
 import { firstOrderUsed, useBill } from '../lib/useBill';
-import { FIRST_ORDER_OFF } from '../lib/offers';
+import { FIRST_ORDER_OFF, PUZZLE_OFF } from '../lib/offers';
 import { DiscountRow, GiftNote } from '../components/BillRows';
 
 const OPAY_ACCOUNT_NAME = "Adeleke Kehinde Boluwatife";
@@ -61,7 +61,7 @@ export default function Checkout() {
         total: bill.total,
         status: "awaiting_payment",
       });
-      const made = { key: bagKey(currentUser, cart), id, bill: { subtotal: bill.subtotal, discount: bill.discount, total: bill.total, gift: bill.gift, unchecked: bill.first === 'unknown' } };
+      const made = { key: bagKey(currentUser, cart), id, bill: { subtotal: bill.subtotal, discount: bill.discount, total: bill.total, gift: bill.gift, prize: bill.prize, unchecked: bill.first === 'unknown' } };
       setPlaced(made);
       try { sessionStorage.setItem(PLACED, JSON.stringify(made)); } catch { /* The order is still on screen and in the account. */ }
       firstOrderUsed(currentUser);
@@ -78,7 +78,7 @@ export default function Checkout() {
     track('whatsapp_click');
     const phoneIntl = "2348107869063";
     const text = encodeURIComponent(
-      order?.bill.unchecked ? `Hello, I made Order ID: ${orderId}. The site could not check my ${FIRST_ORDER_OFF}% first-order discount. Please confirm the amount before I pay.` : `Hello, I have paid ${naira(bill.total)} for Order ID: ${orderId}${bill.discount ? ` (${FIRST_ORDER_OFF}% off my first order)` : ''}. Attaching receipt now.${bill.gift ? ' My order is above ₦500,000, so it comes with a free unreleased piece in my own style. My style is: ' : ''}`
+      order?.bill.unchecked ? `Hello, I made Order ID: ${orderId}. The site could not check my discount. Please confirm the amount before I pay.` : `Hello, I have paid ${naira(bill.total)} for Order ID: ${orderId}${bill.discount ? (bill.prize ? ` (${PUZZLE_OFF}% off, I solved the puzzle)` : ` (${FIRST_ORDER_OFF}% off my first order)`) : ''}. Attaching receipt now.${bill.gift ? ' My order is above ₦500,000, so it comes with a free unreleased piece in my own style. My style is: ' : ''}`
     );
     window.open(`https://wa.me/${phoneIntl}?text=${text}`, "_blank");
   };

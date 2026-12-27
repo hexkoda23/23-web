@@ -1,6 +1,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
+import Puzzle from '../components/Puzzle';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Minus, Plus, ArrowLeft, Camera, Sparkles } from 'lucide-react';
 import { useCart } from '../contexts/CartContext';
@@ -477,6 +478,8 @@ export default function ProductDetails() {
                 )}
               </motion.div>
             )}
+
+            {product.writeUp && <Puzzle key={product.id} product={product} />}
 
             {/* Additional Info */}
             <motion.div

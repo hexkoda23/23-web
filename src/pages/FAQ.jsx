@@ -9,6 +9,10 @@ const FAQS = [
     answer: "Yes. Create an account and 15% comes off your first order by itself at checkout. It counts once per customer, and there is no code to enter. An order counts as your first once you create its Order ID."
   },
   {
+    question: "How does the 50% puzzle work?",
+    answer: "The story on each piece ends with a coded message hiding three words. Sign in and submit your answer. The first correct answer from any piece wins 50% off one order, taken off at checkout by itself in place of the first-order discount. There is one winner each round. When the prize is taken, the page says so."
+  },
+  {
     question: "What do I get on a large order?",
     answer: "When the clothes in one order come to more than ₦500,000, we make you a free unreleased piece customised in your own style. After you pay, tell us your style on WhatsApp (08107869063) and we take it from there."
   },
