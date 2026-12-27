@@ -102,3 +102,16 @@
   .acc-profile { align-items: flex-start; gap: 16px; }
   .acc-signature { width: 96px; height: 96px; }
 }
+
+/* The five-day tracker under an order */
+.acc-orders li > .track { grid-column: 1 / -1; }
+.track-line { font-size: 14px; line-height: 1.5; }
+.track-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
+.page-account .acc-orders .track-steps li { display: block; padding: 10px 0 0; border: 0; border-top: 3px solid var(--line); color: var(--muted); font-size: 12px; line-height: 1.35; overflow-wrap: normal; }
+.page-account .acc-orders .track-steps li.is-done { border-top-color: var(--ink); color: var(--ink); }
+.track-steps li[aria-current] span { font-weight: 600; }
+.track-note { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--line); font-size: 14px; line-height: 1.5; white-space: pre-line; }
+@media (max-width: 760px) {
+  /* The line above names the step, so the bars stand alone. */
+  .track-steps span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}

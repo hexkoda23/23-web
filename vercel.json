@@ -2,6 +2,9 @@
   "rewrites": [
     { "source": "/((?!api/).*)", "destination": "/" }
   ],
+  "functions": {
+    "api/growth-cron.js": { "maxDuration": 60 }
+  },
   "crons": [
     { "path": "/api/growth-cron", "schedule": "0 9 * * *" }
   ]

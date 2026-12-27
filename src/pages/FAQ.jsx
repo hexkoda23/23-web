@@ -34,7 +34,7 @@ const FAQS = [
   },
   {
     question: "Can I track my order?",
-    answer: "Once your order ships, you will receive a confirmation email with a tracking number to monitor your delivery status."
+    answer: "Yes. Once your payment is confirmed, your order follows a five-day countdown from confirmed to delivery day. You get one email a day, and you can see where it is any time under Orders in your account."
   }
 ];
 

@@ -9,9 +9,9 @@ import { freeDelivery, naira, FREE_DELIVERY_FROM } from '../lib/price';
 import { firstOrderUsed, useBill } from '../lib/useBill';
 import { FIRST_ORDER_OFF, PUZZLE_OFF } from '../lib/offers';
 import { DiscountRow, GiftNote } from '../components/BillRows';
+import { PAY } from '../data/payment';
+import { Link } from 'react-router-dom';
 
-const OPAY_ACCOUNT_NAME = "Adeleke Kehinde Boluwatife";
-const OPAY_ACCOUNT_NUMBER = "9034212617";
 
 // Opening WhatsApp can make a phone reload this page. The order just made for the same bag is then shown again, not lost.
 const PLACED = 'twenty3-placed-order';
@@ -66,6 +66,8 @@ export default function Checkout() {
       try { sessionStorage.setItem(PLACED, JSON.stringify(made)); } catch { /* The order is still on screen and in the account. */ }
       firstOrderUsed(currentUser);
       track('order_created');
+      // The first email. The order stands whether or not it goes out.
+      currentUser.getIdToken().then(token => fetch('/api/track', { method: 'POST', keepalive: true, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) })).catch(() => {});
     } catch (e) {
       console.error("Failed to create order", e);
       setOrderError('We could not create your order. Please try again, or contact us on WhatsApp.');
@@ -76,7 +78,7 @@ export default function Checkout() {
 
   const openWhatsApp = () => {
     track('whatsapp_click');
-    const phoneIntl = "2348107869063";
+    const phoneIntl = PAY.whatsapp;
     const text = encodeURIComponent(
       order?.bill.unchecked ? `Hello, I made Order ID: ${orderId}. The site could not check my discount. Please confirm the amount before I pay.` : `Hello, I have paid ${naira(bill.total)} for Order ID: ${orderId}${bill.discount ? (bill.prize ? ` (${PUZZLE_OFF}% off, I solved the puzzle)` : ` (${FIRST_ORDER_OFF}% off my first order)`) : ''}. Attaching receipt now.${bill.gift ? ' My order is above ₦500,000, so it comes with a free unreleased piece in my own style. My style is: ' : ''}`
     );
@@ -170,8 +172,8 @@ export default function Checkout() {
                 <div className="mt-6 border border-gray-200 p-6">
                   <p className="text-xs uppercase tracking-widest text-gray-500">OPay Account</p>
                   <div className="mt-2">
-                    <p className="text-sm"><span className="font-bold">Name:</span> {OPAY_ACCOUNT_NAME}</p>
-                    <p className="text-sm"><span className="font-bold">Number:</span> {OPAY_ACCOUNT_NUMBER}</p>
+                    <p className="text-sm"><span className="font-bold">Name:</span> {PAY.name}</p>
+                    <p className="text-sm"><span className="font-bold">Number:</span> {PAY.number}</p>
                   </div>
                 </div>
 
@@ -184,6 +186,7 @@ export default function Checkout() {
                         <p className="font-mono text-sm">{orderId}</p>
                         <button onClick={copyOrderId} className="text-xs uppercase font-bold border-b border-black">Copy</button>
                       </div>
+                      <p className="mt-4 text-sm text-gray-600">Once we confirm your payment, your five-day countdown starts. We’ll email you every day, and you can <Link to="/account#orders" className="underline">follow it in your account</Link>.</p>
                       <div className="mt-6 flex gap-3">
                         <button onClick={openWhatsApp} className="bg-black text-white px-6 py-3 text-xs font-bold uppercase tracking-widest hover:bg-gray-800 transition-colors">
                           Open WhatsApp

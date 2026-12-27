@@ -86,6 +86,7 @@ Contact: ${BRAND_FACTS.contact}
 Payment: ${BRAND_FACTS.payment}
 Delivery: ${BRAND_FACTS.shipping}
 Offers: ${BRAND_FACTS.offers}
+Order tracking: ${BRAND_FACTS.tracking}
 Returns and exchanges: ${BRAND_FACTS.policies}
 Personalisation: ${BRAND_FACTS.customization}
 </store_facts>

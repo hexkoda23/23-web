@@ -3,11 +3,11 @@ import { hash, HttpError } from './growth-store.js';
 import { buildLetter, cleanLetterEdit, EDITION_NAMES, pickProducts } from './weekly-letter.js';
 
 const RESEND = 'https://api.resend.com';
-const siteUrl = () => (process.env.SITE_URL || 'https://www.shopfrom23.com').replace(/\/$/, '');
+export const siteUrl = () => (process.env.SITE_URL || 'https://www.shopfrom23.com').replace(/\/$/, '');
 const validEmail = value => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value || '');
 // Resend refuses these reserved test domains, so they are never real people.
-const deliverable = value => validEmail(value) && !/@(?:[^@]+\.)?(?:example\.(?:com|net|org)|test|invalid|example|localhost)$/i.test(value);
-const firstName = value => (String(value || '').trim().split(/\s+/)[0] || '').replace(/[^\p{L}'-]/gu, '').slice(0, 30);
+export const deliverable = value => validEmail(value) && !/@(?:[^@]+\.)?(?:example\.(?:com|net|org)|test|invalid|example|localhost)$/i.test(value);
+export const firstName = value => (String(value || '').trim().split(/\s+/)[0] || '').replace(/[^\p{L}'-]/gu, '').slice(0, 30);
 const sleep = ms => new Promise(done => setTimeout(done, ms));
 const SEND_GAP = 10 * 60000;
 const editsRef = db => db.collection('_growth_settings').doc('letter_edits');
@@ -23,6 +23,10 @@ export function validUnsubscribe(email, token) {
   const expected = Buffer.from(unsubscribeToken(email));
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
+// Stopping order emails is separate from leaving the letter, so its links are signed separately.
+export const stopOrdersUrl = email => `${siteUrl()}/api/unsubscribe?k=orders&e=${encodeURIComponent(email)}&t=${unsubscribeToken(`orders:${email}`)}`;
+export const validStopOrders = (email, token) => { if (!process.env.CRON_SECRET || !validEmail(email)) return false; const actual = Buffer.from(String(token || '')), expected = Buffer.from(unsubscribeToken(`orders:${email}`)); return actual.length === expected.length && timingSafeEqual(actual, expected); };
+export const orderOptOutRef = (db, email) => db.collection('_growth_order_optouts').doc(hash(email.toLowerCase()));
 export const unsubscribeUrl = email => `${siteUrl()}/api/unsubscribe?e=${encodeURIComponent(email)}&t=${unsubscribeToken(email)}`;
 export const optOutRef = (db, email) => db.collection('_growth_email_optouts').doc(hash(email.toLowerCase()));
 

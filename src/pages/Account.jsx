@@ -4,6 +4,7 @@ import { ArrowUpRight, Check, Eye, EyeOff, LogOut } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import PageTransition from '../components/PageTransition';
 import SignatureCode from '../components/SignatureCode';
+import OrderTrack from '../components/OrderTrack';
 import { isStoreOwner } from '../lib/growth-api';
 import { naira } from '../lib/price';
 import { billFrom } from '../lib/offers';
@@ -77,6 +78,7 @@ export default function Account() {
   const [details, setDetails] = useState(null);
   const [failed, setFailed] = useState(false);
   const [orders, setOrders] = useState(null);
+  const [tracks, setTracks] = useState({});
   const [profiles, setProfiles] = useState([]);
   const [scans, setScans] = useState({});
   const [open, setOpen] = useState('');
@@ -86,8 +88,11 @@ export default function Account() {
   const [reset, setReset] = useState('');
 
   useEffect(() => {
-    if (!loading && !currentUser) navigate('/login?redirect=/account', { replace: true });
+    if (!loading && !currentUser) navigate(`/login?redirect=${window.location.hash === '#orders' ? '/account%23orders' : '/account'}`, { replace: true });
   }, [currentUser, loading, navigate]);
+  // Order emails open the page at the orders, once they have loaded.
+  const ready = Boolean(orders);
+  useEffect(() => { if (ready && window.location.hash === '#orders') document.getElementById('orders')?.scrollIntoView(); }, [ready]);
 
   const fetchDetails = useCallback(() => {
     if (!currentUser) return;
@@ -100,6 +105,7 @@ export default function Account() {
     fetchDetails();
     loadOrders(currentUser).then(rows => { if (live) setOrders(rows); }).catch(() => { /* The section stays hidden. */ });
     loadProfiles(currentUser).then(rows => { if (live) setProfiles(rows); }).catch(error => console.error('Profiles not loaded', error.code || error));
+    currentUser.getIdToken().then(token => fetch('/api/track', { headers: { Authorization: `Bearer ${token}` } })).then(async r => { if (r.ok && live) setTracks((await r.json()).orders || {}); }).catch(() => { /* The orders still show without their days. */ });
     currentUser.getIdToken().then(token => fetch('/api/profile-scans', { headers: { Authorization: `Bearer ${token}` } })).then(async r => { if (r.ok && live) setScans((await r.json()).scans || {}); }).catch(() => { /* Scan totals are optional. */ });
     return () => { live = false; };
   }, [currentUser, fetchDetails]);
@@ -202,8 +208,9 @@ export default function Account() {
                   <ul className="acc-orders">{orders.map(o => (
                     <li key={o.id}>
                       <div className="acc-thumbs">{(o.items || []).slice(0, 3).map((item, i) => (item.image ? <img key={i} src={item.image} alt="" loading="lazy" /> : null))}</div>
-                      <div><p>{(o.items || []).map(item => `${item.name}${item.size ? `, ${item.size}` : ''}${item.quantity > 1 ? ` × ${item.quantity}` : ''}`).join(' · ')}</p><p className="acc-hint">{o.createdAt?.toDate ? `${day(o.createdAt.toDate())} · ` : ''}Order ID {o.id}</p>{billFrom(o).discount > 0 && <p className="acc-hint">First-order discount: −{naira(billFrom(o).discount)}</p>}{billFrom(o).gift && <p className="acc-hint">Comes with your free unreleased piece</p>}</div>
+                      <div><p>{(o.items || []).map(item => `${item.name}${item.size ? `, ${item.size}` : ''}${item.quantity > 1 ? ` × ${item.quantity}` : ''}`).join(' · ')}</p><p className="acc-hint">{o.createdAt?.toDate ? `${day(o.createdAt.toDate())} · ` : ''}Order ID {o.id}</p>{billFrom(o).discount > 0 && <p className="acc-hint">Discount: −{naira(billFrom(o).discount)}</p>}{billFrom(o).gift && <p className="acc-hint">Comes with your free unreleased piece</p>}</div>
                       <strong>{naira(o.total || 0)}</strong>
+                      <OrderTrack track={tracks[o.id]} />
                     </li>))}</ul>
                   <p className="acc-hint">For payment or delivery news, <Link to="/contact">message us</Link> with your Order ID.</p>
                 </>}
