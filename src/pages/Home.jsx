@@ -7,6 +7,7 @@ import HangingRail from '../components/HangingRail';
 import WrapJacket from '../components/WrapJacket';
 import PlayerTeaser from '../components/PlayerTeaser';
 import { SCRIPT_CAPSULE } from '../data/drop26';
+import { naira } from '../lib/price';
 import { Cover, Looks } from '../components/Editorial';
 import NewDropPopup from '../components/NewDropPopup';
 import ScanFilm from '../components/ScanFilm';
@@ -65,7 +66,7 @@ function Scatter() {
   return (
     <section className="scatter">
       <div className="scatter-copy">
-        <p className="eyebrow">The Eclipse · ₦25,000</p>
+        <p className="eyebrow">The Eclipse · {naira(PRODUCTS.find(p => p.id === 'top-xxiii-black').price)}</p>
         <h2>A piece of you,<br /><em>in {count ? count.toLocaleString('en-NG') : 'thousands of'} points.</em></h2>
         <p>Every Twenty3 garment carries its own code, bound to the person wearing it. Move through it. It always finds its way back to you.</p>
         <div className="rh-actions"><Link to="/identity-forge" className="btn btn--sun">Create your identity</Link><Link to="/product/top-xxiii-black" className="btn btn--line-light">See The Eclipse</Link></div>

@@ -1,7 +1,7 @@
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword, updateProfile, verifyBeforeUpdateEmail } from 'firebase/auth';
 // The light database client answers yes or no straight away. The full one keeps
 // a refused or offline save waiting, and "Saved" must only be said when it is.
-import { collection, connectFirestoreEmulator, doc, getDoc, getDocs, getFirestore, query, serverTimestamp, setDoc, where } from 'firebase/firestore/lite';
+import { addDoc, collection, connectFirestoreEmulator, doc, getDoc, getDocs, getFirestore, query, serverTimestamp, setDoc, where } from 'firebase/firestore/lite';
 import { auth } from './firebase';
 
 const db = getFirestore(auth.app);
@@ -36,3 +36,4 @@ export async function changePassword(user, current, next) {
 const list = async (name, user) => (await inTime(getDocs(query(collection(db, name), where('userId', '==', user.uid))))).docs.map(d => ({ id: d.id, ...d.data() }));
 export const loadProfiles = user => list('digitalProfiles', user);
 export const loadOrders = async user => (await list('orders', user)).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+export const placeOrder = async order => (await inTime(addDoc(collection(db, 'orders'), { ...order, createdAt: serverTimestamp() }))).id;

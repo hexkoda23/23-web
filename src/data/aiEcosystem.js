@@ -28,9 +28,9 @@ export const STYLIST_QUESTIONS = [
     id: 'budget',
     label: 'Budget',
     options: [
-      { value: 'under-25', label: 'Under N25k' },
-      { value: '25-50', label: 'N25k-N50k' },
-      { value: '50-100', label: 'N50k-N100k' },
+      { value: 'under-40', label: 'Under N40k' },
+      { value: '40-60', label: 'N40k-N60k' },
+      { value: '60-110', label: 'N60k-N110k' },
       { value: 'open', label: 'No strict budget' },
     ],
   },

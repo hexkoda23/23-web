@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { X, ArrowUpRight } from 'lucide-react';
 import { NEW_DROP_GROUPS } from '../data/newDrop';
+import { seenOffer } from '../lib/firstVisit';
 
 const DISMISS_KEY = 'twenty3-wrap-jacket-drop-dismissed';
 export default function NewDropPopup() {
@@ -18,7 +19,8 @@ export default function NewDropPopup() {
     try { dismissed = sessionStorage.getItem(DISMISS_KEY) === 'true'; } catch { /* Private browsing still permits the preview. */ }
     // On phones it would cover the whole landing page, and the new drop is
     // already the first row under the hero, so it only opens itself on larger screens.
-    if (dismissed || window.matchMedia('(max-width: 767px)').matches) return;
+    // A first visit opens on the welcome offer instead, so only one of the two is ever shown.
+    if (dismissed || !seenOffer() || window.matchMedia('(max-width: 767px)').matches) return;
     const timer = window.setTimeout(() => setOpen(true), 3000);
     return () => window.clearTimeout(timer);
   }, []);

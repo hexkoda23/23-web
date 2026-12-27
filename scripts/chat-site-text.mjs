@@ -21,6 +21,7 @@ const SOURCES = [
   ['Checkout and payment', '/checkout', 'src/pages/Checkout.jsx'],
   ['23 Studio (3D characters)', '/ai-studio', 'src/pages/AvatarStudio.jsx'],
   ['Stylist and photo try-on', '/stylist', 'src/pages/AIStudio.jsx'],
+  ['Try a piece on your own photo', '/stylist?tab=tryon', 'src/components/PhotoFit.jsx'],
   ['Home: the rail', '/', 'src/components/HangingRail.jsx'],
   ['Home: the Wrap Jacket', '/', 'src/components/WrapJacket.jsx'],
   ['Home: characters', '/', 'src/components/PlayerTeaser.jsx'],
@@ -29,6 +30,8 @@ const SOURCES = [
   ['Header and menu', '(every page)', 'src/components/Navbar.jsx'],
   ['Footer', '(every page)', 'src/components/Footer.jsx'],
   ['New drop popup', '(every page)', 'src/components/NewDropPopup.jsx'],
+  ['Welcome offer popup (first visit)', '(every page)', 'src/components/FirstOrder.jsx'],
+  ['Discount and free piece notes in the bag and checkout', '(bag, cart, checkout)', 'src/components/BillRows.jsx'],
 ];
 
 const SKIP_KEYS = ['className', 'style', 'src', 'image', 'images', 'href', 'to', 'id', 'key', 'icon', 'video', 'poster', 'transition', 'kind', 'x', 'y', 'angle', 'size', 'width', 'height', 'variant', 'tone', 'mode', 'align', 'shape', 'type', 'variantGroup', 'category'];

@@ -110,7 +110,8 @@ export class Character {
   add(group, geometry, material, line = true, width) {
     if (!geometry) return null;
     const mesh = new THREE.Mesh(geometry, material); group.add(mesh);
-    if (line) mesh.add(new THREE.Mesh(geometry, outline(line === true ? '#17110f' : line, width, material.uniforms.clipAt.value)));
+    // Layer 1 is left out of the floor's mirror: ink lines would be lost in it anyway.
+    if (line) { const ink = new THREE.Mesh(geometry, outline(line === true ? '#17110f' : line, width, material.uniforms.clipAt.value)); ink.layers.set(1); mesh.add(ink); }
     return mesh;
   }
 

@@ -14,9 +14,9 @@ const COLOR_RULES = [
 ];
 
 const BUDGET_LIMITS = {
-  'under-25': 25000,
-  '25-50': 50000,
-  '50-100': 100000,
+  'under-40': 40000,
+  '40-60': 60000,
+  '60-110': 110000,
   open: Number.POSITIVE_INFINITY,
 };
 

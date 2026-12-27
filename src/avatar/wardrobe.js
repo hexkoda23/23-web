@@ -18,7 +18,7 @@ const TOPS = [
   { ...top('top-xxiii-coll', TEE, 'top-xxiii-black'), alias: 'top-xxiii-black' }, { ...top('top-19', { ...OUTER, collar: 'polo' }, 'top-29'), alias: 'top-29' },
   ...many(['monogram-tee-black', 'washed-tee-charcoal', 'halo-tee-white', 'top-xxiii-black', 'top-xxiii-white'], TEE),
   ...many(['top-raglan-green', 'top-raglan-black', 'top-raglan-red'], id => ({ ...TEE, trim: { 'top-raglan-green': '#3b8350', 'top-raglan-black': '#222120', 'top-raglan-red': '#b53036' }[id] })),
-  ...many(['top-20', 'top-xxiii-blue', 'top-xxiii-orange', 'top-xxiii-pink', 'top-xxiii-skyblue', 'top-xxiii-yellow', 'top-7'], id => ({ ...POLO, trim: { 'top-xxiii-pink': '#f7a3cb' }[id] || '#f6f5f2' })),
+  ...many(['top-20', 'top-xxiii-blue', 'top-xxiii-orange', 'top-xxiii-pink', 'top-xxiii-skyblue', 'top-xxiii-yellow', 'top-7'], { ...POLO, trim: '#f6f5f2' }),
   ...many(['top-4', 'top-1', 'top-2', 'top-3', 'top-5', 'top-25'], POLO),
   ...many(['top-8'], { ...TEE, sleeve: 'long', trim: '#1c1b1b' }),
 ];
@@ -46,7 +46,7 @@ export const SHOES = [
   { id: 'none', name: 'Barefoot' },
 ];
 export const EXTRAS = {
-  headwear: [['none', 'None'], ['cap', 'The Crown cap', 'acc-5'], ['beanie', 'The Alpine beanie', 'acc-6'], ['bucket', 'Bucket hat'], ['durag', 'Durag']],
+  headwear: [['none', 'None'], ['cap', 'The Crown cap', 'acc-5'], ['beanie', 'Beanie'], ['bucket', 'Bucket hat'], ['durag', 'Durag']],
   eyewear: [['none', 'None'], ['shades', 'The Shield shades', 'acc-1'], ['round', 'Round frames']],
   neckwear: [['none', 'None'], ['chain', 'Chain'], ['pendant', 'Pendant'], ['scarf', 'The Nomad scarf', 'acc-4']],
   earrings: [['none', 'None'], ['studs', 'Studs'], ['hoops', 'Hoops'], ['drops', 'Drops']],

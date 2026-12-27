@@ -2,7 +2,15 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import { track } from '../lib/analytics';
 
+import { PRODUCTS } from '../data/products';
+
 const CartContext = createContext();
+
+// A bag kept from an earlier visit takes today's price and picture, and pieces no longer sold leave it.
+const upToDate = items => items.flatMap(item => {
+  const product = PRODUCTS.find(p => p.id === item.id);
+  return product && !product.hidden && !product.priceOnRelease ? [{ ...item, name: product.name, price: product.price, image: product.image, images: product.images }] : [];
+});
 
 export const useCart = () => useContext(CartContext);
 
@@ -10,7 +18,7 @@ export const CartProvider = ({ children }) => {
   const [cart, setCart] = useState(() => {
     try {
       const localData = localStorage.getItem('23_cart');
-      return localData ? JSON.parse(localData) : [];
+      return localData ? upToDate(JSON.parse(localData)) : [];
     } catch {
       return [];
     }

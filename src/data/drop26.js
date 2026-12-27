@@ -17,7 +17,7 @@ export const WRAP_JACKETS = [
   isNew: true,
   inStock: true,
   colorName, swatch, colors,
-  price: 100000,
+  price: 110000,
   sizes: ['S', 'M', 'L', 'XL'],
   cutout: true,
   image: `${root}/wrap-${key}-front.webp`,

@@ -17,11 +17,11 @@ test('unreleased pieces are never given a price', () => {
 });
 test('removed pieces are gone', () => { assert.ok(!/The Courier|acc-7/.test(CHAT_SYSTEM)); assert.ok(!PRODUCTS.some(p => p.id === 'acc-7')); });
 test('without Claude, exact questions get exact answers', () => {
-  assert.match(offlineAnswer('how much is the orange wrap jacket?'), /^The Wrap Jacket — Orange: ₦100,000\./);
+  assert.match(offlineAnswer('how much is the orange wrap jacket?'), /^The Wrap Jacket — Orange: ₦110,000\./);
   assert.match(offlineAnswer('Do you deliver to Abuja, is delivery free?'), /₦50,000 and above/);
   assert.match(offlineAnswer('what is your account number'), /9034212617/);
   assert.match(offlineAnswer('can I return something?'), /within 7 days/);
-  assert.match(offlineAnswer('price of The Eclipse'), /The Eclipse: ₦25,000/);
+  assert.match(offlineAnswer('price of The Eclipse'), /The Eclipse: ₦35,000/);
 });
 test('without Claude, anything else is passed on, never guessed', () => {
   ['what should I wear to a wedding in the sun season', 'do you have hoodies?', 'is my order on the way', 'name a good club in Lagos'].forEach(q => assert.match(offlineAnswer(q), /don't want to guess/, q));

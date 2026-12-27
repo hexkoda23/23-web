@@ -15,12 +15,12 @@ export const NEW_DROP_PRODUCTS = [
     collectionName: 'The 23 Raglan',
     variantGroup: '23-raglan-drop',
     colorName, swatch, colors,
-    price: 25000,
+    price: 35000,
     image: `${root}/raglan-${key}-front.jpg`,
     images: [`${root}/raglan-${key}-front.jpg`, `${root}/raglan-${key}-back.jpg`],
     imageLabels: ['Front view', 'Back view'],
     description: 'A white canvas. A signature in color. Contrast raglan sleeves frame the twenty3ree wordmark, while an oversized 23 makes the back unmistakable. Easy to wear. Impossible to overlook.',
-    writeUp: 'The 23 Raglan brings a sporting silhouette into the Twenty3 world. A contrast crew neckline and sleeves give the white body a confident frame. Gothic lettering across the chest, a small 23 at the front hem, and the bold number on the back tell the same story from every angle. Choose Forest Green, Black, or Red — one design, three expressions of you. ₦25,000 per shirt. Your Twenty3 identity is ready to make its entrance.',
+    writeUp: 'The 23 Raglan brings a sporting silhouette into the Twenty3 world. A contrast crew neckline and sleeves give the white body a confident frame. Gothic lettering across the chest, a small 23 at the front hem, and the bold number on the back tell the same story from every angle. Choose Forest Green, Black, or Red — one design, three expressions of you. ₦35,000 per shirt. Your Twenty3 identity is ready to make its entrance.',
   })),
 ];
 

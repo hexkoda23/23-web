@@ -85,7 +85,7 @@ export default function RailView({ item, solid, back, spinning, hangerRef, slot,
       <div className="rail-view-turn">
         <button type="button" onClick={onTurn}><RotateCw size={15} strokeWidth={1.5} /> {back ? 'Front' : 'Back'}</button>
         <button type="button" onClick={() => (spinning ? hangerRef.current?.stop() : hangerRef.current?.spin('on'))} disabled={!is3d} aria-pressed={spinning}>{spinning ? <Pause size={15} strokeWidth={1.5} /> : <Play size={15} strokeWidth={1.5} />} {spinning ? 'Stop' : 'Keep turning'}</button>
-        <p><Move size={13} strokeWidth={1.5} /> {back && item.plain ? 'Plain back, not a photo' : 'Drag to turn 360°'}</p>
+        <p><Move size={13} strokeWidth={1.5} /> {back && item.plain ? 'Back design, not a photo' : 'Drag to turn 360°'}</p>
       </div>
       <div className="rail-view-info">
         <p className="eyebrow">{product.priceOnRelease ? 'Unreleased' : product.isNew ? 'New' : 'The collection'}</p>

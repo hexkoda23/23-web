@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { Character } from './character';
 import { POSES, blendPose } from './poses';
-import { SCENES } from './options';
+import { sceneOf } from './options';
 import { dress } from './wardrobe';
 import { mix, clamp } from './geometry';
 import { paintFace } from './face';
+import { Cinema } from './cinema';
 
 // ---- textures -----------------------------------------------------------
 const cache = new Map();
@@ -30,20 +31,13 @@ function loadTexture(w, ready) {
   return t;
 }
 
-const sceneOf = id => SCENES.find(s => s.id === id) || SCENES[0];
 
-function platform(ink) {
-  const group = new THREE.Group();
-  const ring = canvasTexture(1024, 1024, g => {
-    g.translate(512, 512); g.strokeStyle = ink; g.fillStyle = ink; g.lineWidth = 5; [496, 372].forEach(r => { g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); });
-    g.font = '600 58px Inter, Arial, sans-serif'; g.textAlign = 'center'; const text = 'TWENTY3  ·  WEAR YOUR WORLD  ·  '.repeat(2); for (let i = 0; i < text.length; i += 1) { g.save(); g.rotate(i / text.length * Math.PI * 2); g.fillText(text[i], 0, -412); g.restore(); }
-  });
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(0.47, 72), new THREE.MeshBasicMaterial({ map: ring, transparent: true, opacity: 0.72, depthWrite: false })); disc.rotation.x = -Math.PI / 2; disc.position.y = 0.001; disc.renderOrder = -2; group.add(disc);
-  const soft = canvasTexture(256, 256, g => { const r = g.createRadialGradient(128, 128, 8, 128, 128, 126); r.addColorStop(0, 'rgba(20,14,12,.62)'); r.addColorStop(0.5, 'rgba(20,14,12,.24)'); r.addColorStop(1, 'rgba(20,14,12,0)'); g.fillStyle = r; g.fillRect(0, 0, 256, 256); });
-  const shade = new THREE.Mesh(new THREE.PlaneGeometry(0.70, 0.52), new THREE.MeshBasicMaterial({ map: soft, transparent: true, depthWrite: false })); shade.rotation.x = -Math.PI / 2; shade.position.set(0, 0.002, 0.01); shade.renderOrder = -1; group.add(shade);
-  group.userData.disc = disc;
-  return group;
-}
+// The words round each person's feet. The floor lights them.
+const mark = () => canvasTexture(1024, 1024, g => {
+  g.translate(512, 512); g.strokeStyle = '#fff'; g.fillStyle = '#fff'; g.lineWidth = 5; [496, 372].forEach(r => { g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); });
+  g.font = '600 58px Inter, Arial, sans-serif'; g.textAlign = 'center'; const text = 'TWENTY3  ·  WEAR YOUR WORLD  ·  '.repeat(2); for (let i = 0; i < text.length; i += 1) { g.save(); g.rotate(i / text.length * Math.PI * 2); g.fillText(text[i], 0, -412); g.restore(); }
+});
+const isPhone = () => window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 768;
 
 // ---- the stage ----------------------------------------------------------
 export class Stage {
@@ -51,20 +45,22 @@ export class Stage {
     this.holder = holder; this.still = still;
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace; this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    Object.assign(this.renderer.domElement.style, { display: 'block', width: '100%', height: '100%' });
+    Object.assign(this.renderer.domElement.style, { display: 'block', position: 'absolute' });
     holder.appendChild(this.renderer.domElement);
-    this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(24, 1, 0.1, 20);
+    this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(24, 1, 0.1, 20); this.camera.layers.enable(1);
+    this.cinema = new Cinema(this.renderer, this.scene, { open: still, phone: isPhone() }); this.ring = mark(); this.slow = 0; this.beat = -70;
     this.people = []; this.yaw = 0; this.yawTo = 0; this.zoom = 0; this.zoomTo = 0; this.focus = 'body';
     this.pitch = 0; this.pitchTo = 0; this.low = 0; this.lowTo = 0; this.speed = 0; this.spinning = false; this.held = 0;
     this.clock = new THREE.Clock(); this.time = 0; this.blinkAt = 2.4; this.dirty = true;
     this.resize = this.resize.bind(this); this.frame = this.frame.bind(this);
-    this.watch = new ResizeObserver(this.resize); this.watch.observe(holder); this.resize(); this.controls();
+    this.watch = new ResizeObserver(this.resize); this.watch.observe(holder); if (!still) this.watch.observe(holder.parentElement); this.resize(); this.controls();
     this.seen = true; this.look = new IntersectionObserver(([e]) => { this.seen = e.isIntersecting; }); this.look.observe(holder);
     this.raf = requestAnimationFrame(this.frame);
   }
 
   // One person in the middle, or several side by side.
-  show(configs) {
+  show(configs, scene) {
+    this.slow = 0; this.beat = Math.min(this.beat, -12); // building clothes is not a slow frame
     while (this.people.length > configs.length) { const p = this.people.pop(); this.scene.remove(p.root); p.dispose(); }
     configs.forEach((cfg, i) => {
       let p = this.people[i];
@@ -75,16 +71,12 @@ export class Stage {
       p.update(cfg, dress(cfg), moving ? p.pose : (p.move ? p.pose : pose));
       p.root.position.x = (i - (configs.length - 1) / 2) * 0.74;
     });
-    this.setScene(configs[0].scene, configs.length);
+    this.setScene(scene || configs[0].scene);
   }
 
-  setScene(id, count = 1) {
-    const s = sceneOf(id), key = `${s.ink}${count}`;
-    if (key !== this.floorKey) {
-      this.floorKey = key; if (this.floor) { this.scene.remove(this.floor); this.floor.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.map?.dispose(); o.material.dispose(); } }); }
-      this.floor = new THREE.Group(); for (let i = 0; i < count; i += 1) { const f = platform(s.ink); f.position.x = (i - (count - 1) / 2) * 0.74; f.scale.setScalar(count > 1 ? 0.76 : 1); this.floor.add(f); } this.scene.add(this.floor);
-    }
-    this.sceneId = s.id;
+  setScene(id) {
+    const s = sceneOf(id), many = this.people.length > 1;
+    this.cinema.setScene(s, this.people.map(p => ({ x: p.root.position.x, scale: many ? 0.76 : 1, tall: p.height })), this.ring); this.sceneId = s.id;
   }
 
   // The whole person, their face, or their shoes.
@@ -126,21 +118,41 @@ export class Stage {
     if (!this.still) el.addEventListener('wheel', e => { e.preventDefault(); this.zoomTo = clamp(this.zoomTo - e.deltaY * 0.0012); }, { passive: false });
   }
 
-  resize() { const w = this.holder.clientWidth || 1, h = this.holder.clientHeight || 1; this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
+  // The people are framed by the holder. The set around them fills the whole stage
+  // behind the title and the buttons, so the picture has no visible edge.
+  resize() {
+    const box = this.holder, w = box.clientWidth || 1, h = box.clientHeight || 1, el = this.renderer.domElement, room = this.still ? null : box.parentElement;
+    const W = room?.clientWidth || w, H = room?.clientHeight || h, x = room ? box.offsetLeft : 0, y = room ? box.offsetTop : 0;
+    Object.assign(el.style, { left: `${-x}px`, top: `${-y}px`, width: `${W}px`, height: `${H}px` });
+    this.renderer.setSize(W, H, false); this.cinema.resize(el.width, el.height); this.camera.aspect = w / h; this.camera.setViewOffset(w, h, -x, -y, W, H);
+  }
+
+  // Watches how fast frames arrive. A slow device gets fewer pixels first, then
+  // fewer effects, so the character always turns smoothly. A steady 30 a second is
+  // a phone saving its battery, not a slow one, so that is left alone.
+  keepUp(gap) {
+    if (gap > 0.25) { this.slow = 0; this.beat = 0; return; }
+    this.beat += 1; if (this.beat < 20) return; this.slow += gap;
+    if (this.beat < 65) return;
+    const each = this.slow / 46; this.slow = 0; this.beat = 0; if (each < 0.038) return;
+    const ratio = this.renderer.getPixelRatio();
+    if (ratio > 1.3) this.renderer.setPixelRatio(Math.max(1.25, ratio * 0.75)); else if (this.cinema.level < 3) this.cinema.ease(); else return;
+    this.resize();
+  }
 
   place(camera = this.camera, zoom = this.zoom, pitch = this.pitch) {
     const p = this.people[0]; if (!p) return;
     // Room for a tall person is kept, so a change of height can be seen.
     const tall = Math.max(...this.people.map(q => Math.max(q.height, (1.74 + q.m.legs) * 1.07))), wide = this.people.length > 1 ? 0.74 * this.people.length + 0.35 : 0.98;
-    const t = Math.tan(camera.fov * Math.PI / 360), full = Math.max((tall + 0.26) / 2 / t, wide / 2 / t / camera.aspect), near = Math.max(0.30 / t, mix(0.24, 0.30, this.low) / t / camera.aspect);
+    const t = Math.tan(camera.fov * Math.PI / 360), floor = this.still ? 0.17 : this.holder.clientHeight < 480 ? 0.06 : 0.20, full = Math.max((tall + 0.26 + floor) / 2 / t, wide / 2 / t / camera.aspect), near = Math.max(0.30 / t, mix(0.24, 0.30, this.low) / t / camera.aspect);
     const closeY = mix((1.462 + p.m.legs + 0.115) * p.root.scale.x, 0.045, this.low);
-    const d = mix(full, near, zoom), y = mix(tall / 2 + 0.035, closeY, zoom ** 0.8), up = pitch + mix(0.10, 0, zoom) / d;
+    const d = mix(full, near, zoom), y = mix(tall / 2 + 0.035 - floor / 2, closeY, zoom ** 0.8), up = pitch + mix(0.10, 0, zoom) / d;
     camera.position.set(0, y + Math.sin(up) * d, Math.cos(up) * d); camera.lookAt(0, y, 0);
   }
 
   frame() {
     this.raf = requestAnimationFrame(this.frame);
-    const dt = Math.min(this.clock.getDelta(), 0.05); if (!this.seen || document.hidden || !this.people.length) return;
+    const gap = this.clock.getDelta(), dt = Math.min(gap, 0.05); if (!this.seen || document.hidden || !this.people.length) return; this.keepUp(gap);
     this.time += dt; const t = this.time, k = 1 - Math.exp(-dt * 7);
     // A flick keeps turning and settles; "spin" turns until it is stopped.
     if (!this.held) { this.yawTo += this.speed * dt; this.speed *= Math.exp(-dt * 4.2); if (this.spinning) this.yawTo += dt * 0.85; }
@@ -150,14 +162,14 @@ export class Stage {
       if (p.move) { p.move.t = Math.min(1, p.move.t + dt / 0.55); const e = p.move.t < 1 ? 1 - (1 - p.move.t) ** 3 : 1; p.pose = blendPose(p.move.from, p.move.to, e); p.buildLimbs(); p.applyPose(p.pose); if (p.move.t >= 1) { p.pose = p.move.to; p.move = null; } }
       p.root.rotation.y = this.yaw + (this.people.length > 1 ? (i ? -0.16 : 0.16) : 0); p.tick(t + i * 1.9, dt, t > this.blinkAt);
     });
-    this.place(); this.renderer.render(this.scene, this.camera);
+    this.place(); this.cinema.render(this.camera, t);
   }
 
   // A finished picture with the brand on it, ready to share.
   async snapshot({ name, line }) {
     const W = 1080, H = 1350, s = sceneOf(this.sceneId), ratio = this.renderer.getPixelRatio();
-    const cam = this.camera.clone(); cam.aspect = W / H; cam.updateProjectionMatrix(); if (this.focus === 'feet') this.place(cam, 0, 0); else this.place(cam);
-    this.renderer.setPixelRatio(1); this.renderer.setSize(W, H, false); this.renderer.render(this.scene, cam);
+    const cam = this.camera.clone(); cam.clearViewOffset(); cam.aspect = W / H; cam.updateProjectionMatrix(); if (this.focus === 'feet') this.place(cam, 0, 0); else this.place(cam);
+    this.renderer.setPixelRatio(1); this.renderer.setSize(W, H, false); this.cinema.resize(W, H); this.cinema.render(cam, this.time, true);
     const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
     const bg = g.createRadialGradient(W / 2, H * 0.4, 60, W / 2, H * 0.5, H * 0.75); s.stops.forEach((v, i) => bg.addColorStop(i / 2, v)); g.fillStyle = bg; g.fillRect(0, 0, W, H);
     g.drawImage(this.renderer.domElement, 0, 0);
@@ -166,14 +178,14 @@ export class Stage {
     return new Promise(resolve => c.toBlob(resolve, 'image/png'));
   }
 
-  dispose() { cancelAnimationFrame(this.raf); this.watch.disconnect(); this.look.disconnect(); this.people.forEach(p => p.dispose()); this.renderer.dispose(); this.renderer.domElement.remove(); }
+  dispose() { cancelAnimationFrame(this.raf); this.watch.disconnect(); this.look.disconnect(); this.people.forEach(p => p.dispose()); this.cinema.dispose(); this.ring.dispose(); this.renderer.dispose(); this.renderer.domElement.remove(); }
 }
 
 // Small pictures drawn once on the visitor's own character. draw(id) dresses the
 // character and returns where the camera stands.
 async function drawEach(ids, each, draw) {
   const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.outputColorSpace = THREE.LinearSRGBColorSpace; r.setSize(200, 200, false);
-  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(20, 1, 0.1, 10), p = new Character(w => loadTexture(w)); scene.add(p.root);
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(20, 1, 0.1, 10); cam.layers.enable(1); const p = new Character(w => loadTexture(w)); scene.add(p.root);
   try {
     for (const id of ids) {
       await new Promise(done => { setTimeout(done, 16); });

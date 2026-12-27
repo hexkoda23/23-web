@@ -66,7 +66,7 @@
 .acc-orders li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 20px; align-items: center; padding: 18px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 .acc-orders strong { font-weight: 500; white-space: nowrap; }
 .acc-thumbs { display: flex; gap: 6px; }
-.acc-thumbs img { width: 56px; height: 70px; object-fit: contain; background: var(--paper-2); }
+.acc-thumbs img { width: 56px; height: 70px; object-fit: contain; background: #fff; }
 
 .acc-profile { display: flex; align-items: center; justify-content: space-between; gap: 28px; margin-top: 18px; padding: 26px 0; border-block: 1px solid var(--line); }
 .acc-profile .eyebrow { color: var(--gold); }

@@ -72,7 +72,7 @@ button { -webkit-tap-highlight-color: transparent; }
 .home-product-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 22px; max-width: 1600px; margin: auto; }
 .home-product-grid:has(> :nth-child(5)) { grid-template-columns: repeat(5,minmax(0,1fr)); }
 .luxury-product { overflow: visible; min-width: 0; }
-.product-image-wrap { position: relative; background: #f4f3f0; aspect-ratio: 3/4; }
+.product-image-wrap { position: relative; background: #fff; aspect-ratio: 3/4; }
 .product-image-link { display: block; width: 100%; height: 100%; }
 .product-image-wrap img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 10%; mix-blend-mode: multiply; transition: opacity .45s; }
 .product-alternate { opacity: 0; }
@@ -212,7 +212,7 @@ button { -webkit-tap-highlight-color: transparent; }
 .page-lookbook [class*='sticky'][class*='top-'], .page-ai-studio [class*='sticky'][class*='top-'] { top:138px; }
 .page-about { background:#faf9f6; }
 .page-about .glass-dark { border:1px solid #ded9d0; border-radius:0; }
-:is(.page-login,.page-signup) section { background:#f7f5f0; color:#20201e; border:0; box-shadow:0 20px 80px #0002; padding:42px; }
+:is(.page-login,.page-signup) section { background:#fff; color:#20201e; border:0; box-shadow:0 20px 80px #0002; padding:42px; }
 :is(.page-login,.page-signup) section :is(.text-gray-300,.text-white,.text-gray-400) { color:#67635b; }
 :is(.page-login,.page-signup) section input { background:#fff; color:#222; border:1px solid #d6d1c7; border-radius:0; }
 :is(.page-login,.page-signup) section h2 { font-size:44px; font-weight:400; text-transform:none; }
@@ -270,7 +270,7 @@ button { -webkit-tap-highlight-color: transparent; }
   .product-info { padding:14px 1px 0; }
   .product-info h3 { font-size:10px; }
   .product-badge { top:10px; left:10px; font-size:7px; }
-  .product-quick-add { bottom:10px; right:8px; padding:6px; }
+
   .product-image-controls { bottom:10px; left:4px; gap:0; }
   .product-image-controls button { padding:5px; }
   .editorial-pair { grid-template-columns:1fr; gap:3px; }
@@ -309,7 +309,7 @@ button { -webkit-tap-highlight-color: transparent; }
 /* Avoid a second inset above the collection introduction. */
 .page-shop > div { padding-top: 0; }
 .page-product .container > .grid { gap: clamp(30px,6vw,90px); }
-.page-product .container > .grid img { background: #f5f4f0; }
+.page-product .container > .grid img { background: #fff; }
 .page-messages { background: #faf9f6; }
 .page-identity-forge { background: #faf9f6; }
 .page-ai-studio .section-tag { letter-spacing: .18em; }
@@ -334,13 +334,13 @@ button { -webkit-tap-highlight-color: transparent; }
 .product-view-caption { font-size: 10px; color: #777268; line-height: 1.6; }
 .drop-dot { width: 5px; height: 5px; background: #61705b; border-radius: 50%; }
 .drop-overlay { position: fixed; inset: 0; z-index: 110; background: #17171780; backdrop-filter: blur(5px); display: flex; align-items: center; justify-content: center; padding: 30px; }
-.drop-dialog { position: relative; display: grid; grid-template-columns: 1.06fr 1fr; background: #fbfaf7; width: min(950px, 100%); max-height: calc(100svh - 60px); overflow-y: auto; box-shadow: 0 30px 100px #0003; animation: drop-appear .25s ease-out; }
+.drop-dialog { position: relative; display: grid; grid-template-columns: 1.06fr 1fr; background: #fff; width: min(950px, 100%); max-height: calc(100svh - 60px); overflow-y: auto; box-shadow: 0 30px 100px #0003; animation: drop-appear .25s ease-out; }
 @keyframes drop-appear { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
 .drop-close { position: absolute; right: 15px; top: 15px; z-index: 2; background: #fbfaf7e8; padding: 8px; }
-.drop-visual { position: relative; min-height: 550px; background: #f1f0ec; display: flex; align-items: center; }
+.drop-visual { position: relative; min-height: 550px; background: #fff; display: flex; align-items: center; }
 .drop-visual > img { width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
 .drop-view-controls { position: absolute; bottom: 27px; left: 0; right: 0; display: flex; justify-content: center; gap: 8px; }
-.drop-view-controls button { padding: 7px 18px; border: 1px solid #ccc6bc; background: #faf9f5; font-size: 9px; text-transform: uppercase; letter-spacing: .09em; }
+.drop-view-controls button { padding: 7px 18px; border: 1px solid #ccc6bc; background: #fff; font-size: 9px; text-transform: uppercase; letter-spacing: .09em; }
 .drop-view-controls button[aria-pressed='true'] { background: #252521; color: #fff; border-color: #252521; }
 .drop-image-note { position: absolute; bottom: 8px; inset-inline: 20px; text-align: center; font-size: 8px; color: #726b61; }
 .drop-copy { padding: 50px 42px 38px; align-self: center; }

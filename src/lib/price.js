@@ -9,6 +9,6 @@ export const freeDelivery = total => total >= FREE_DELIVERY_FROM;
 export const stockLabel = product => (product.priceOnRelease ? 'Unreleased: not on sale yet, but it can be tried on in the 23 Studio'
   : !canOrder(product) ? 'Sold out'
     : product.comingSoon ? 'Coming soon: open for pre-order'
-      : product.category === 'unreleased' ? 'Can be ordered now. It is made for you, so delivery may take about 1 week'
+      : product.madeToOrder || product.category === 'unreleased' ? 'Can be ordered now. It is made for you, so delivery may take about 1 week'
         : 'In stock');
 export const sizesLabel = product => (!product.sizes?.length || product.sizes[0] === 'coming soon' ? 'not listed yet, ask the team' : product.sizes.join(', '));

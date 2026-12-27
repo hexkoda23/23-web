@@ -28,6 +28,8 @@ import LoadingScreen from './components/LoadingScreen';
 import GrowthAdmin from './pages/GrowthAdmin';
 import StoreAnalytics from './components/StoreAnalytics';
 import Privacy from './pages/Privacy';
+import Snow from './components/Snow';
+import FirstOrder from './components/FirstOrder';
 
 // The 3D studio is large, so only people who open it download it.
 const AvatarStudio = lazy(() => import('./pages/AvatarStudio'));
@@ -89,6 +91,8 @@ function App() {
         </main>
         <Footer />
         <TabBar />
+        {!isLoading && <Snow />}
+        {!isLoading && <FirstOrder />}
         {!hideChat && <ChatBot />}
       </div>
     </CartProvider>

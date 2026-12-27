@@ -49,7 +49,7 @@ export default function ProductDetails() {
   const { addToCart } = useCart();
   const { currentUser } = useAuth();
 
-  const product = PRODUCTS.find(p => p.id === id);
+  const product = PRODUCTS.find(p => p.id === id && !p.hidden);
   const [selectedSize, setSelectedSize] = useState('');
   const [quantity, setQuantity] = useState(1);
   const [error, setError] = useState('');
@@ -360,12 +360,7 @@ export default function ProductDetails() {
                 </div>
               )}
               {product.priceOnRelease && <p className="pdp-soon">This piece is not on sale yet. You can already try it on your character, and <Link to="/contact">ask us about the release</Link>.</p>}
-              {isUnreleased && !product.priceOnRelease && (
-                <div className="rounded-md bg-amber-50 border border-amber-300 p-4 text-sm text-amber-900 space-y-1">
-                  <p className="font-bold uppercase tracking-wide text-xs">⚠️ Unreleased Item</p>
-                  <p>This item is not yet in full production. You can still order it, but delivery may take <strong>1 week</strong> as it will be specially crafted for you. We appreciate your patience.</p>
-                </div>
-              )}
+              {(product.madeToOrder || isUnreleased) && !product.priceOnRelease && <p className="pdp-soon">Made for you once you order, so delivery may take about 1 week.</p>}
               <button
                 ref={buyButton}
                 onClick={handleAddToCart}

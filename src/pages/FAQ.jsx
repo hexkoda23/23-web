@@ -5,6 +5,14 @@ import { Plus, Minus } from 'lucide-react';
 
 const FAQS = [
   {
+    question: "Is there a discount on my first order?",
+    answer: "Yes. Create an account and 15% comes off your first order by itself at checkout. It counts once per customer, and there is no code to enter. An order counts as your first once you create its Order ID."
+  },
+  {
+    question: "What do I get on a large order?",
+    answer: "When the clothes in one order come to more than ₦500,000, we make you a free unreleased piece customised in your own style. After you pay, tell us your style on WhatsApp (08107869063) and we take it from there."
+  },
+  {
     question: "What is your return policy?",
     answer: "You can return a piece within 7 days of delivery if it is unworn, in its original condition and still has its tags. Exchanges depend on available stock. Personalised pieces are final sale."
   },

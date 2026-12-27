@@ -17,14 +17,26 @@ export const MARKS = [['none', 'None'], ['mole', 'Beauty mark'], ['freckles', 'F
 export const MAKEUP = [['none', 'None'], ['shadow', 'Shadow'], ['liner', 'Wing liner']];
 export const BODY = [['height', 'Height', 'Short', 'Tall'], ['build', 'Build', 'Slim', 'Full'], ['muscle', 'Muscle', 'Soft', 'Strong'], ['shoulders', 'Shoulders', 'Narrow', 'Broad'], ['chest', 'Chest', 'Flat', 'Full'], ['waist', 'Waist', 'Small', 'Wide'], ['hips', 'Hips', 'Slim', 'Curved'], ['legs', 'Legs', 'Short', 'Long']];
 export const POSE_LIST = Object.entries(POSES).map(([id, p]) => [id, p.name]);
+// The plain backgrounds. White is the one everybody starts with; any other colour
+// can be picked, and the type and floor follow it.
+export const WHITE = '#ffffff', BACKGROUNDS = [WHITE, '#f1efea', '#d8d8d6', '#f4cfd8', '#b9d6ec', '#e6d3a8', '#e4551f', '#174632', '#5c1122', '#171717'];
+const channels = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), toward = (hex, to, k) => `#${channels(hex).map(v => Math.round(v + (to - v) * k).toString(16).padStart(2, '0')).join('')}`;
+function plainScene(hex) {
+  const [r, g, b] = channels(hex), light = (r * 0.299 + g * 0.587 + b * 0.114) / 255, dark = light < 0.52, white = light > 0.985, stops = white ? [WHITE, WHITE, WHITE] : [toward(hex, 255, dark ? 0.07 : 0.16), hex, toward(hex, 0, dark ? 0.16 : 0.07)];
+  return { id: hex, stops, ink: dark ? '#ffffff' : '#171717', film: { plain: true, stops, floor: white ? '#ffffff' : hex, lamp: '#ffffff', power: 0, beam: '#ffffff', haze: 0, bloom: dark ? 0.16 : 0, corner: 0, shine: dark ? 0.26 : 0.13, fill: dark ? 0.86 : 0.98, rim: dark ? 0.6 : 0.2, low: [0, 0, 0], high: [0, 0, 0] } };
+}
+
 export const SCENES = [
-  { id: 'atelier', name: 'Atelier', stops: ['#ffffff', '#f3f2ef', '#e4e2dd'], ink: '#171717' },
-  { id: 'orange', name: 'Orange', stops: ['#f4743c', '#e4551f', '#b93d10'], ink: '#ffffff' },
-  { id: 'forest', name: 'Forest', stops: ['#2c5f48', '#174632', '#0b2a1d'], ink: '#ffffff' },
-  { id: 'wine', name: 'Wine', stops: ['#8a2a40', '#5c1122', '#350812'], ink: '#ffffff' },
-  { id: 'night', name: 'Night', stops: ['#33343c', '#1c1c21', '#0c0c0f'], ink: '#ffffff' },
-  { id: 'sky', name: 'Sky', stops: ['#dcecf8', '#b4d3ec', '#8fb8db'], ink: '#171717' },
+  { id: 'premiere', name: 'Premiere', stops: ['#4b4540', '#262321', '#0d0c0c'], ink: '#ffffff', film: { floor: '#131211', lamp: '#ffb27a', power: 2.3, beam: '#ffd9b0', beam2: '#bcd0ff', haze: 0.34, bloom: 0.42, corner: 0.42, shine: 0.62, fill: 0.62, rim: 1.0 } },
+  { id: 'orange', name: 'Orange', stops: ['#f4743c', '#e4551f', '#b93d10'], ink: '#ffffff', film: { stops: ['#ef6a31', '#cf4a18', '#7c2607'], floor: '#8f2f0b', lamp: '#ffd2ae', power: 1.9, beam: '#ffd0a4', haze: 0.30, bloom: 0.38, corner: 0.30, shine: 0.5, fill: 0.78, rim: 0.8, low: [0.010, 0, 0.004] } },
+  { id: 'forest', name: 'Forest', stops: ['#2c5f48', '#174632', '#0b2a1d'], ink: '#ffffff', film: { stops: ['#2f6a50', '#143f2d', '#051710'], floor: '#0a241a', lamp: '#c9ffdf', power: 1.9, beam: '#e6ffd9', beam2: '#a9f0dc', haze: 0.32, bloom: 0.40, corner: 0.40, shine: 0.58, fill: 0.68, rim: 0.9 } },
+  { id: 'wine', name: 'Wine', stops: ['#8a2a40', '#5c1122', '#350812'], ink: '#ffffff', film: { stops: ['#8e2c43', '#4f0e1c', '#1b0309'], floor: '#2a060e', lamp: '#ffc0b0', power: 1.9, beam: '#ffd0c0', beam2: '#ffb0d0', haze: 0.32, bloom: 0.42, corner: 0.40, shine: 0.58, fill: 0.68, rim: 0.9, low: [0.006, 0, 0.006] } },
+  { id: 'night', name: 'Night', stops: ['#33343c', '#1c1c21', '#0c0c0f'], ink: '#ffffff', film: { stops: ['#2f3a56', '#141824', '#05060a'], floor: '#0a0c13', lamp: '#8fb4ff', power: 2.4, beam: '#bcd2ff', beam2: '#e0b8ff', haze: 0.36, bloom: 0.46, corner: 0.44, shine: 0.66, fill: 0.6, rim: 1.1 } },
+  { id: 'sky', name: 'Sky', stops: ['#dcecf8', '#b4d3ec', '#8fb8db'], ink: '#171717', film: { stops: ['#dcecf8', '#a9cbe8', '#6d9cc8'], floor: '#96bbdb', lamp: '#ffffff', power: 1.6, beam: '#fff6e2', haze: 0.42, bloom: 0.36, corner: 0.16, shine: 0.5, fill: 0.92, rim: 0.5 } },
 ];
+
+// A saved background is a colour or the name of a film set.
+export const sceneOf = id => SCENES.find(s => s.id === id) || plainScene(/^#[0-9a-f]{6}$/i.test(id || '') ? id.toLowerCase() : WHITE);
 
 const mid = { height: 0.5, build: 0.4, muscle: 0.4, shoulders: 0.5, chest: 0, waist: 0.5, hips: 0.4, legs: 0.5 };
 export const GENDERS = {
@@ -42,7 +54,7 @@ const common = {
   face: 'oval', eyes: 'almond', eyeSize: 0.55, eyeGap: 0.5, eyeHeight: 0.5, nose: 0.42, mouthSize: 0.45, lipColor: '', blush: 0.3, mark: 'none', facialHair: 'none', makeup: 'none', makeupColor: '#c0813f', expression: 'smile', headSize: 0.7,
   hairLength: 0.5, hairVolume: 0.5, hairTips: 'none', browColor: '#1a1310', metal: 'gold', base: '#2b2a2c',
   headwear: 'none', eyewear: 'none', neckwear: 'none', earrings: 'none', wrist: 'none',
-  jacket: null, top: null, bottom: null, set: null, shoes: 'sneaker', jacketOpen: true, jacketOff: false, pose: 'relaxed', scene: 'atelier',
+  jacket: null, top: null, bottom: null, set: null, shoes: 'sneaker', jacketOpen: true, jacketOff: false, pose: 'relaxed', scene: '#ffffff',
 };
 export const PLAYERS = {
   ada: { ...common, gender: 'woman', name: 'Ada', ...GENDERS.woman.face, body: GENDERS.woman.body, skin: '#7a4b33', hair: 'boxbraids', hairColor: '#1b1411', hairTips: '#e4551f', eyes: 'cat', eyeColor: '#a8732f', makeup: 'liner', earrings: 'hoops', jacket: 'jacket-wrap-orange', top: 'halo-tee-white', bottom: 'script-wide-black', pose: 'hip' },

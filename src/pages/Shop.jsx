@@ -17,7 +17,7 @@ const CATEGORIES = [
   { id: 'accessories', name: 'Accessories' },
   { id: 'shoes', name: 'Shoes' },
 ];
-const MAX_PRICE = 100000;
+const MAX_PRICE = 110000;
 
 const inCategory = (product, id) => {
   if (id === 'new' || id === 'unreleased') return product.category === id;

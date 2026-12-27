@@ -176,7 +176,7 @@ export default function HangingRail() {
         <div className="rack-hint">
           <button type="button" onClick={() => pick(active)}><Rotate3d size={15} strokeWidth={1.5} /> See it in 3D</button>
           <button type="button" onClick={turn}><RotateCw size={14} strokeWidth={1.5} /> {back ? 'See the front' : 'Turn it around'}</button>
-          {back && item.plain ? <span>Plain back, not a photo</span> : <span className="rack-how"><Move size={12} strokeWidth={1.5} /> Move left or right to browse</span>}
+          {back && item.plain ? <span>Back design, not a photo</span> : <span className="rack-how"><Move size={12} strokeWidth={1.5} /> Move left or right to browse</span>}
         </div>
         <div className="rack-foot">
           <button type="button" className="rack-arrow" onClick={() => move(-1)} aria-label="Previous piece"><ArrowLeft size={18} strokeWidth={1.4} /></button>

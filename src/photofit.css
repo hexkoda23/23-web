@@ -1,0 +1,35 @@
+/* Try it on your own photo */
+.fit-head { padding: clamp(22px, 2.6vw, 38px) var(--pad) clamp(12px, 1.4vw, 20px); background: #fff; }
+.fit-head h1 { margin: 8px 0 0; font-size: clamp(38px, 5vw, 72px); font-weight: 400; line-height: 1; }
+.fit { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr); gap: clamp(20px, 3vw, 48px); align-items: start; }
+.fit-stage { position: sticky; top: calc(var(--header-height) + 74px); }
+.fit-box { position: relative; scroll-margin-top: calc(var(--header-height) + 78px); display: grid; place-items: center; height: min(72svh, 820px); min-height: 440px; background: #fff; border: 1px solid var(--line); overflow: hidden; user-select: none; -webkit-user-select: none; }
+.fit-box.has-photo { border-color: transparent; touch-action: pan-y; cursor: grab; } .fit-box.has-photo:active { cursor: grabbing; }
+.fit-box canvas { display: block; } .fit-box canvas[hidden] { display: none; }
+.fit-start { max-width: 440px; padding: 24px; text-align: center; }
+.fit-start h2 { margin: 0 0 12px; font-size: clamp(38px, 4vw, 58px); font-weight: 400; line-height: 1; }
+.fit-start > p { margin: 0 auto; font-size: 15px; line-height: 1.6; color: var(--muted); }
+.fit-ok { display: flex; gap: 12px; align-items: flex-start; margin: 24px 0 18px; padding: 4px 0; font-size: 14px; line-height: 1.5; text-align: left; cursor: pointer; } .fit-ok input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--ink); }
+.fit-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; } .fit-buttons .btn { position: relative; cursor: pointer; overflow: hidden; } .fit-buttons .is-off { opacity: .35; cursor: default; }
+.fit-buttons input { position: absolute; inset: 0; opacity: 0; font-size: 0; cursor: inherit; } .fit-buttons .btn:focus-within { outline: 2px solid var(--ink); outline-offset: 3px; }
+.fit-camera { display: none; } @media (pointer: coarse) { .fit-camera { display: block; } }
+.fit .fit-private { display: flex; align-items: center; justify-content: center; gap: 7px; margin-top: 20px; font-size: 13px; }
+.fit .fit-error { margin: 14px 0 0; font-size: 14px; line-height: 1.5; color: #a3271c; } .fit-side > .fit-error { margin: 0 0 14px; }
+.fit-line { position: absolute; bottom: 18px; left: 50%; margin: 0; padding: 10px 18px; border-radius: 99px; background: rgb(255 255 255 / .94); color: var(--ink); font-size: 13px; white-space: nowrap; transform: translateX(-50%); box-shadow: 0 3px 14px rgb(30 24 20 / .12); }
+.fit-bar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; padding-top: 14px; }
+.fit-switch { display: flex; padding: 3px; border: 1px solid var(--line); border-radius: 99px; background: #fff; } .fit-switch button { flex: 1; min-height: 40px; padding: 0 18px; border: 0; border-radius: 99px; background: none; font-size: 13px; white-space: nowrap; transition: background .2s, color .2s; } .fit-switch button[aria-pressed='true'] { background: var(--ink); color: #fff; }
+.fit-turn { display: flex; align-items: center; gap: 10px; color: var(--muted); } .fit-turn input { width: 100%; height: 44px; margin: 0; accent-color: var(--ink); }
+.fit-acts { display: flex; gap: 6px; } .fit-acts button { display: grid; place-items: center; min-width: 46px; height: 46px; padding: 0 14px; border: 1px solid var(--line); border-radius: 99px; background: #fff; font-size: 13px; } .fit-acts button:has(svg) { padding: 0; } .fit-acts button[aria-pressed='true'] { background: var(--ink); color: #fff; }
+.fit-tabs { display: flex; gap: 22px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; } .fit-tabs button { flex: none; min-height: 46px; padding: 0; border: 0; border-bottom: 1.5px solid transparent; margin-bottom: -1px; background: none; font-size: 14px; color: var(--muted); } .fit-tabs button[aria-pressed='true'] { border-color: var(--ink); color: var(--ink); }
+.fit-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 16px 10px; max-height: 420px; padding: 16px 2px 8px; overflow-y: auto; overscroll-behavior: contain; }
+.fit-list button { display: flex; flex-direction: column; padding: 0; border: 0; background: none; text-align: left; font-size: 13px; line-height: 1.35; } .fit-list img { width: 100%; aspect-ratio: 1 / 1.12; margin-bottom: 7px; padding: 6px; object-fit: contain; background: #fff; border: 1px solid transparent; transition: border-color .2s; } .fit-list button[aria-pressed='true'] img { border-color: var(--ink); } .fit-list small { margin-top: 2px; font-size: 12px; color: var(--muted); }
+.fit-size { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0; border-top: 1px solid var(--line); } .fit-size h3 { margin: 0; font-family: var(--font-body); font-size: 14px; font-weight: 600; letter-spacing: 0; } .fit-size .fit-switch button { padding: 0 14px; }
+.fit-worn { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); } .fit-worn li { display: grid; grid-template-columns: minmax(0, 1fr) auto 44px; align-items: center; gap: 6px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 14px; } .fit-worn small { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); } .fit-worn .btn { min-height: 44px; padding: 0 16px; } .fit-worn li > button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: none; }
+.fit-note { margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--line); font-size: 14px; line-height: 1.5; }
+.fit-tip { margin: 16px 0 0; font-size: 13px; line-height: 1.6; color: var(--muted); } .fit-tip a { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 900px) {
+  .fit { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .fit-stage { position: static; } .fit-box { height: clamp(380px, calc(100svh - 346px), 640px); min-height: 0; } .fit-box.has-photo { margin-inline: calc(var(--pad) * -1); }
+  .fit-bar { grid-template-columns: auto 1fr; gap: 6px 12px; } .fit-turn { grid-row: 2; grid-column: 1 / -1; } .fit-acts { justify-content: flex-end; }
+  .fit-list { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 118px; max-height: none; margin-inline: calc(var(--pad) * -1); padding-inline: var(--pad); overflow: auto hidden; overscroll-behavior: auto; scrollbar-width: none; }
+}

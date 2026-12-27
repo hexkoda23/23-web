@@ -6,6 +6,7 @@ import PageTransition from '../components/PageTransition';
 import SignatureCode from '../components/SignatureCode';
 import { isStoreOwner } from '../lib/growth-api';
 import { naira } from '../lib/price';
+import { billFrom } from '../lib/offers';
 import { changePassword, loadDetails, loadOrders, loadProfiles, requestNewEmail, saveDetails, saveDisplayName } from '../lib/account';
 import { checkEmail, checkGender, checkName, checkPassword, checkPhone, GENDERS, initials, PASSWORD_MIN, problem, showPhone, tidyName, tidyPhone } from '../lib/accountRules';
 import '../account.css';
@@ -201,7 +202,7 @@ export default function Account() {
                   <ul className="acc-orders">{orders.map(o => (
                     <li key={o.id}>
                       <div className="acc-thumbs">{(o.items || []).slice(0, 3).map((item, i) => (item.image ? <img key={i} src={item.image} alt="" loading="lazy" /> : null))}</div>
-                      <div><p>{(o.items || []).map(item => `${item.name}${item.size ? `, ${item.size}` : ''}${item.quantity > 1 ? ` × ${item.quantity}` : ''}`).join(' · ')}</p><p className="acc-hint">{o.createdAt?.toDate ? `${day(o.createdAt.toDate())} · ` : ''}Order ID {o.id}</p></div>
+                      <div><p>{(o.items || []).map(item => `${item.name}${item.size ? `, ${item.size}` : ''}${item.quantity > 1 ? ` × ${item.quantity}` : ''}`).join(' · ')}</p><p className="acc-hint">{o.createdAt?.toDate ? `${day(o.createdAt.toDate())} · ` : ''}Order ID {o.id}</p>{billFrom(o).discount > 0 && <p className="acc-hint">First-order discount: −{naira(billFrom(o).discount)}</p>}{billFrom(o).gift && <p className="acc-hint">Comes with your free unreleased piece</p>}</div>
                       <strong>{naira(o.total || 0)}</strong>
                     </li>))}</ul>
                   <p className="acc-hint">For payment or delivery news, <Link to="/contact">message us</Link> with your Order ID.</p>

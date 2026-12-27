@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -6,11 +6,9 @@ import {
   Bookmark,
   Camera,
   Check,
-  CheckCircle2,
   Eye,
   Heart,
   Search,
-  ShieldCheck,
   ShoppingBag,
   SlidersHorizontal,
   Sparkles,
@@ -48,7 +46,7 @@ import {
   toCatalogRecord,
   trackStyleEvent,
 } from '../lib/styleEngine';
-import { createTryOnPreview, preloadTryOnModel } from '../lib/tryOnEngine';
+import PhotoFit from '../components/PhotoFit';
 
 function readJsonStorage(key, fallback) {
   try {
@@ -66,7 +64,7 @@ function writeJsonStorage(key, value) {
 const DEFAULT_ANSWERS = {
   occasion: 'streetwear',
   vibe: 'clean',
-  budget: '25-50',
+  budget: '40-60',
   colors: ['black'],
   size: 'M',
 };
@@ -85,12 +83,6 @@ const MODULE_GUIDES = {
     summary: 'Customers answer a few style questions, then 23 recommends real catalog outfits that match their occasion, colors, size, and budget.',
     steps: ['Pick the occasion and vibe.', 'Choose budget, colors, and size.', 'Review the curated looks, save favorites, or add pieces to cart.'],
     outcome: 'Best for shoppers who want a complete 23 fit fast.',
-  },
-  tryon: {
-    title: 'AI Outfit Try-On',
-    summary: 'Customers upload a clear photo, pick a 23 item, give temporary preview consent, and generate a styled image with that item placed on the photo.',
-    steps: ['Upload a front-facing photo.', 'Select the 23 product to preview.', 'Generate the styled preview, then shop the item if the fit direction feels right.'],
-    outcome: 'Best for reducing hesitation before checkout.',
   },
   challenges: {
     title: 'Style Challenges',
@@ -271,7 +263,7 @@ function ProductTile({ product, onAdd, compact = false }) {
 
   return (
     <div className="bg-white border border-black/10 min-w-0">
-      <Link to={`/product/${product.id}`} className="block aspect-[4/5] bg-[#f7f7f5] overflow-hidden">
+      <Link to={`/product/${product.id}`} className="block aspect-[4/5] bg-white overflow-hidden">
         <img src={product.image} alt={product.name} className="w-full h-full object-contain hover:scale-105 transition-transform duration-700" />
       </Link>
       <div className="p-3">
@@ -336,7 +328,7 @@ function OutfitCard({ look, liked, onAddProduct, onFeedback, onSave }) {
       <div className="p-5 md:p-6 space-y-5">
         <p className="text-sm leading-relaxed text-black/65">{look.reason}</p>
         {look.alternative && (
-          <div className="flex items-center justify-between gap-4 bg-[#f7f7f5] p-4 border border-black/[0.04]">
+          <div className="flex items-center justify-between gap-4 bg-white p-4 border border-black/[0.04]">
             <div>
               <p className="font-mono text-[8px] uppercase tracking-[0.18em] text-black/35">Alternative</p>
               <p className="attention-product text-sm">{look.alternative.name}</p>
@@ -586,7 +578,7 @@ function StylistExperience({ focusProduct, answers, setAnswers }) {
         </div>
 
         {visibleLooks.length === 0 && (
-          <div className="border border-black/10 bg-[#f7f7f5] p-10 text-center">
+          <div className="border border-black/10 bg-white p-10 text-center">
             <p className="text-sm text-black/60">
               You have passed on every look for this style direction. Adjust your answers for fresh edits, or bring the passed looks back.
             </p>
@@ -625,7 +617,7 @@ function StylistExperience({ focusProduct, answers, setAnswers }) {
               </p>
               <div className="mt-4 flex gap-2">
                 {savePromptLook.products.slice(0, 4).map(product => (
-                  <img key={product.id} src={product.image} alt={product.name} className="w-14 h-18 object-contain bg-[#f7f7f5] border border-black/10" />
+                  <img key={product.id} src={product.image} alt={product.name} className="w-14 h-18 object-contain bg-white border border-black/10" />
                 ))}
               </div>
               <div className="mt-6 grid grid-cols-2 gap-3">
@@ -646,248 +638,6 @@ function StylistExperience({ focusProduct, answers, setAnswers }) {
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
-  );
-}
-
-function TryOnLab({ initialProduct }) {
-  const [selectedProductId, setSelectedProductId] = useState(() => initialProduct?.id || PRODUCTS.find(product => !product.hidden)?.id);
-  const [photoUrl, setPhotoUrl] = useState('');
-  const [styledPreviewUrl, setStyledPreviewUrl] = useState('');
-  const [consent, setConsent] = useState(false);
-  const [status, setStatus] = useState('idle');
-  const [uploadError, setUploadError] = useState('');
-  const [scanResult, setScanResult] = useState(null);
-  const selectedProduct = PRODUCTS.find(product => product.id === selectedProductId);
-
-  // Warm the pose model as soon as the lab opens so the first render is fast.
-  useEffect(() => {
-    preloadTryOnModel();
-  }, []);
-
-  const renderPreview = async (imageSrc = photoUrl, product = selectedProduct, hasConsent = consent) => {
-    if (!imageSrc || !product || !hasConsent) return;
-    setStatus('generating');
-    setStyledPreviewUrl('');
-    setUploadError('');
-    setScanResult(null);
-    trackStyleEvent('tryon_started', { productId: product.id });
-    try {
-      const preview = await createTryOnPreview(imageSrc, product);
-      setStyledPreviewUrl(preview.dataUrl);
-      setScanResult(preview.scan);
-      setStatus('ready');
-      trackStyleEvent('tryon_preview_ready', {
-        productId: product.id,
-        mode: 'pose-landmark-tryon',
-        confidence: preview.scan.confidence,
-        placement: preview.scan.placement?.type,
-      });
-    } catch (error) {
-      setStatus('error');
-      setScanResult(error.scan || null);
-      setUploadError(error.message || 'Preview failed for this image/product pair. Try another photo or item.');
-    }
-  };
-
-  const handlePhoto = (event) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      setUploadError('Please upload a JPG, PNG, or WebP image.');
-      return;
-    }
-    setUploadError('');
-    setStatus('scanning');
-    setStyledPreviewUrl('');
-    setScanResult(null);
-    const reader = new FileReader();
-    reader.onload = () => {
-      const nextPhotoUrl = String(reader.result || '');
-      setPhotoUrl(nextPhotoUrl);
-      setStatus(consent && selectedProduct ? 'generating' : 'scanned');
-      if (consent && selectedProduct) {
-        renderPreview(nextPhotoUrl, selectedProduct, consent);
-      }
-    };
-    reader.onerror = () => {
-      setUploadError('The image could not be read. Try a clearer image file.');
-      setStatus('idle');
-    };
-    reader.readAsDataURL(file);
-    trackStyleEvent('tryon_photo_selected', { fileType: file.type, size: file.size });
-  };
-
-  const handleProductChange = (event) => {
-    const nextProductId = event.target.value;
-    const nextProduct = PRODUCTS.find(product => product.id === nextProductId);
-    setSelectedProductId(nextProductId);
-    setStyledPreviewUrl('');
-    setScanResult(null);
-    setStatus(photoUrl && consent ? 'generating' : photoUrl ? 'scanned' : 'idle');
-    if (photoUrl && consent && nextProduct) {
-      renderPreview(photoUrl, nextProduct, consent);
-    }
-  };
-
-  const handleConsentChange = (event) => {
-    const isChecked = event.target.checked;
-    setConsent(isChecked);
-    if (isChecked && photoUrl && selectedProduct) {
-      renderPreview(photoUrl, selectedProduct, isChecked);
-    }
-    if (!isChecked && status === 'ready') {
-      setStatus('scanned');
-    }
-  };
-
-  return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10">
-      <section className="lg:col-span-4 space-y-6 lg:sticky lg:top-40 self-start">
-        <div className="bg-[#f3f0ea] p-5 md:p-7 border border-black/10 shadow-[0_28px_80px_rgba(0,0,0,0.06)]">
-          <div className="section-tag mb-2">Try-Before-You-Buy</div>
-          <p className="mb-7 max-w-sm text-sm leading-relaxed text-black/55">
-            Upload a clear photo. TWENTY3 reads the body pose — shoulders, hips, and legs — then cuts the piece from its product shot and fits it to your exact frame.
-          </p>
-          <div className="block">
-            <span className="font-mono text-[9px] uppercase tracking-[0.22em] text-black/45">Upload photo</span>
-            <label htmlFor="tryon-photo-upload" className="mt-3 h-52 border border-dashed border-black/20 bg-white flex flex-col items-center justify-center gap-3 cursor-pointer hover:border-black transition-colors overflow-hidden">
-              {photoUrl ? (
-                <img src={photoUrl} alt="Selected upload preview" className="w-full h-full object-cover" />
-              ) : (
-                <>
-                  <Upload size={22} />
-                  <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-black/45">Select image</span>
-                </>
-              )}
-            </label>
-            <input id="tryon-photo-upload" type="file" accept="image/*" onChange={handlePhoto} className="sr-only" />
-          </div>
-          {uploadError && (
-            <p className="mt-3 text-xs leading-relaxed text-red-600">{uploadError}</p>
-          )}
-          {scanResult && (
-            <div className="mt-3 border border-black/10 bg-white p-3">
-              <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-black/40">Fit scan</p>
-              <p className="mt-1 text-xs leading-relaxed text-black/60">
-                {scanResult.confidence}% confidence using {scanResult.method}. Placement: {scanResult.placement?.type || 'auto'}.
-              </p>
-              {scanResult.note && (
-                <p className="mt-1 text-xs leading-relaxed text-black/45 italic">{scanResult.note}</p>
-              )}
-            </div>
-          )}
-
-          <label className="block mt-5">
-            <span className="font-mono text-[9px] uppercase tracking-[0.22em] text-black/45">23 item</span>
-            <select
-              value={selectedProductId}
-              onChange={handleProductChange}
-              className="mt-3 w-full border border-black/10 bg-white px-3 py-3 text-sm outline-none focus:border-black"
-            >
-              {PRODUCTS.filter(product => !product.hidden).map(product => (
-                <option key={product.id} value={product.id}>{product.name}</option>
-              ))}
-            </select>
-          </label>
-
-          <label className="mt-5 flex gap-3 text-sm leading-relaxed text-black/65">
-            <input
-              type="checkbox"
-              checked={consent}
-              onChange={handleConsentChange}
-              className="mt-1 accent-black"
-            />
-            <span>I consent to using this photo for a temporary scan and AI-style preview. The preview may differ from real fit.</span>
-          </label>
-
-          <button
-            onClick={() => renderPreview()}
-            disabled={!photoUrl || !selectedProduct || !consent || status === 'generating' || status === 'scanning'}
-            className="mt-6 w-full h-12 bg-black text-white disabled:bg-black/20 disabled:text-black/30 hover:bg-[var(--accent)] hover:text-black transition-colors font-mono text-[10px] uppercase tracking-[0.18em] font-bold"
-          >
-            {status === 'scanning' ? 'Scanning Image' : status === 'generating' ? 'Styling Outfit' : 'Generate Styled Preview'}
-          </button>
-        </div>
-
-        <div className="border border-black/10 p-5 bg-white">
-          <div className="flex items-center gap-3 mb-4">
-            <ShieldCheck size={17} />
-            <h3 className="font-mono text-[10px] uppercase tracking-[0.18em] text-black/50">Quality rules</h3>
-          </div>
-          <div className="space-y-3">
-            {['Clear front-facing photo', 'Appropriate upload only', 'Temporary image handling', 'Human review before public sharing'].map(rule => (
-              <div key={rule} className="flex items-center gap-3 text-sm text-black/65">
-                <CheckCircle2 size={15} className="text-black" />
-                <span>{rule}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="lg:col-span-8 bg-black text-white min-h-[560px] p-4 md:p-6 shadow-[0_32px_100px_rgba(0,0,0,0.22)]">
-        <div className="grid grid-cols-1 xl:grid-cols-[1fr_220px] gap-4">
-          <div className="relative bg-white/5 min-h-[420px] md:min-h-[620px] flex items-center justify-center overflow-hidden border border-white/10">
-            {styledPreviewUrl ? (
-              <img src={styledPreviewUrl} alt="Generated 23 try-on preview" className="w-full h-full object-contain bg-black" />
-            ) : photoUrl ? (
-              <>
-                <img src={photoUrl} alt="Uploaded try-on subject" className="w-full h-full object-contain bg-black" />
-                {(status === 'scanning' || status === 'generating') && (
-                  <div className="absolute inset-0 bg-black/35 flex items-center justify-center">
-                    <div className="w-40 h-40 border border-[var(--accent)]/60 rounded-full animate-ping" />
-                    <p className="absolute font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--accent)]">
-                      {status === 'scanning' ? 'Scanning' : 'Styling'}
-                    </p>
-                  </div>
-                )}
-              </>
-            ) : (
-              <div className="text-center text-white/35">
-                <Camera size={34} className="mx-auto mb-3" />
-                <p className="font-mono text-[10px] uppercase tracking-[0.18em]">User photo</p>
-              </div>
-            )}
-          </div>
-          <div className="bg-white min-h-[260px] xl:min-h-[620px] flex items-center justify-center overflow-hidden">
-            {selectedProduct ? (
-              <img src={selectedProduct.image} alt={selectedProduct.name} className="w-full h-full object-contain" />
-            ) : null}
-          </div>
-        </div>
-
-        <div className="mt-5 grid grid-cols-1 md:grid-cols-3 gap-3">
-          <div className="border border-white/10 p-4">
-            <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-white/40">Status</p>
-            <p className="mt-2 attention-product text-2xl text-white">
-              {status === 'ready'
-                ? 'Styled'
-                : status === 'generating'
-                  ? 'Rendering'
-                  : status === 'scanning'
-                    ? 'Scanning'
-                    : status === 'error'
-                      ? 'Retry'
-                      : photoUrl ? 'Ready to style' : 'Queued'}
-            </p>
-            {scanResult && (
-              <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.12em] text-white/45">
-                Fit {scanResult.confidence}%
-              </p>
-            )}
-          </div>
-          <div className="border border-white/10 p-4 md:col-span-2">
-            <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-white/40">Selected product</p>
-            <p className="mt-2 attention-product text-lg text-white">{selectedProduct?.name || 'No product selected'}</p>
-            {status === 'ready' && (
-              <p className="mt-2 text-xs leading-relaxed text-white/55">
-                Styled image generated. This local renderer is ready for API replacement when you connect a production virtual try-on model.
-              </p>
-            )}
-          </div>
-        </div>
-      </section>
     </div>
   );
 }
@@ -1471,7 +1221,7 @@ export default function AIStudio() {
   return (
     <PageTransition>
       <div className="min-h-screen bg-white">
-        <section className="relative min-h-[560px] md:min-h-[620px] lg:min-h-[660px] bg-black text-white overflow-hidden flex items-end">
+        {activeTab === 'tryon' ? <header className="fit-head"><p className="eyebrow">23 Studio</p><h1>Try it on <em>your photo.</em></h1></header> : <section className="relative min-h-[560px] md:min-h-[620px] lg:min-h-[660px] bg-black text-white overflow-hidden flex items-end">
           <img
             src="/lookbook/JF-8.JPG"
             alt="23 AI Studio"
@@ -1509,7 +1259,7 @@ export default function AIStudio() {
               <div className="lg:col-span-5">
                 <div className="bg-white text-black p-4 md:p-5 shadow-[0_28px_90px_rgba(0,0,0,0.3)]">
                   <div className="grid grid-cols-[112px_1fr] md:grid-cols-[140px_1fr] gap-5">
-                    <img src={heroProduct.image} alt={heroProduct.name} className="w-full aspect-[3/4] object-contain bg-[#f7f7f5] flex-shrink-0" />
+                    <img src={heroProduct.image} alt={heroProduct.name} className="w-full aspect-[3/4] object-contain bg-white flex-shrink-0" />
                   <div className="min-w-0">
                       <p className="font-mono text-[8px] uppercase tracking-[0.22em] text-black/35">Catalog signal</p>
                       <h2 className="mt-2 attention-product text-3xl md:text-4xl line-clamp-2">{heroProduct.name}</h2>
@@ -1530,7 +1280,7 @@ export default function AIStudio() {
               </div>
             </div>
           </div>
-        </section>
+        </section>}
 
         <section className="sticky top-[76px] lg:top-[82px] z-30 bg-white/95 backdrop-blur-xl border-b border-black/10">
           <div className="max-w-[1400px] mx-auto px-6 lg:px-10 py-3 flex gap-2 overflow-x-auto scrollbar-hide">
@@ -1540,9 +1290,9 @@ export default function AIStudio() {
           </div>
         </section>
 
-        <ModuleGuide activeTab={activeTab} />
+        {activeTab !== 'tryon' && <ModuleGuide activeTab={activeTab} />}
 
-        <section id="ai-studio-workbench" className="max-w-[1400px] mx-auto px-6 lg:px-10 py-10 lg:py-14 scroll-mt-32">
+        <section id="ai-studio-workbench" className={`max-w-[1400px] mx-auto px-6 lg:px-10 scroll-mt-32 ${activeTab === 'tryon' ? 'py-6 lg:py-8' : 'py-10 lg:py-14'}`}>
           <AnimatePresence mode="wait">
             <motion.div
               key={activeTab}
@@ -1555,7 +1305,7 @@ export default function AIStudio() {
                 <StylistExperience focusProduct={focusProduct} answers={answers} setAnswers={setAnswers} />
               )}
               {activeTab === 'tryon' && (
-                <TryOnLab key={tryOnProduct?.id || 'default-tryon'} initialProduct={tryOnProduct} />
+                <PhotoFit key={tryOnProduct?.id || 'default-tryon'} product={tryOnProduct} />
               )}
               {activeTab === 'challenges' && (
                 <ChallengesArena />

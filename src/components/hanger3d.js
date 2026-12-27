@@ -9,19 +9,22 @@ const ROUND = 0.06, SLEEVE = 0.05, CHEST = 0.044; // how far in the edge curves,
 const picture = src => new Promise((resolve, reject) => { const i = new Image(); i.onload = () => resolve(i); i.onerror = reject; i.src = src; });
 
 // What each piece is made of. weave: 0 jersey, 1 pique, 2 twill, 3 leather, 4 plain.
+// sewn: the side seam is stitched down twice.
 // fold: how deep its own folds are. flat: 1 when the picture has no light in it yet.
 const CLOTH = {
   leather: { weave: 3, fold: 0.0030, flat: 0, grain: 0.13, shine: 1, sheen: 0 },
-  denim: { weave: 2, fold: 0.0034, flat: 0, grain: 0.22, shine: 0.05, sheen: 0.25 },
+  denim: { weave: 2, fold: 0.0034, flat: 0, grain: 0.22, shine: 0.05, sheen: 0.25, sewn: true },
   twill: { weave: 2, fold: 0.0040, flat: 0, grain: 0.22, shine: 0.06, sheen: 0.3 },
+  work: { weave: 2, fold: 0.0040, flat: 0, grain: 0.22, shine: 0.06, sheen: 0.3, sewn: true },
   wool: { weave: 2, fold: 0.0060, flat: 0.25, grain: 0.2, shine: 0.1, sheen: 0.6 },
   shirt: { weave: 4, fold: 0.0060, flat: 0.25, grain: 0.2, shine: 0.05, sheen: 0.3 },
   track: { weave: 0, fold: 0.0036, flat: 0.1, grain: 0.14, shine: 0.12, sheen: 0.35 },
   fleece: { weave: 0, fold: 0.0052, flat: 0.15, grain: 0.24, shine: 0, sheen: 0.8 },
   jersey: { weave: 0, fold: 0.0078, flat: 0.35, grain: 0.2, shine: 0.02, sheen: 0.5 },
   polo: { weave: 1, fold: 0.0125, flat: 1, grain: 0.26, shine: 0.03, sheen: 0.55 },
+  pale: { weave: 1, fold: 0.0125, flat: 1, grain: 0.1, shine: 0.03, sheen: 0.55 }, // the same polo; the knit shows more on light colours
 };
-const MADE = [[/jacket-wrap/, 'leather'], [/denim/, 'denim'], [/cargo|barrel/, 'twill'], [/script-wide|top-21/, 'wool'], [/longsleeve/, 'fleece'], [/top-3[0-3]/, 'track'], [/top-(7|8|20)\b|xxiii-(blue|orange|pink|skyblue|yellow)/, 'polo'], [/top-(1|2|3|4|5|25|26|27|28|29)\b/, 'shirt']];
+const MADE = [[/jacket-wrap/, 'leather'], [/denim/, 'denim'], [/cargo/, 'work'], [/barrel/, 'twill'], [/script-wide|top-21/, 'wool'], [/longsleeve/, 'fleece'], [/top-3[0-3]/, 'track'], [/xxiii-(orange|pink|skyblue|yellow)/, 'pale'], [/top-(7|8|20)\b|xxiii-blue/, 'polo'], [/top-(1|2|3|4|5|25|26|27|28|29)\b/, 'shirt']];
 const clothOf = src => CLOTH[(MADE.find(([name]) => name.test(src)) || [0, 'jersey'])[1]];
 const LOWER = /cargo|barrel|denim|script-wide|top-21/, CLIPS = 0.112, HOOK = 0.066;
 
@@ -35,7 +38,7 @@ const NECKS = [
   [/top-(1|2|3|4|5|25)\b/, '352 0 351 100 350 125 361 165 375 192 392 196 420 191 434 160 442 125 445 100 446 0'],
   [/top-2[6-9]/, '334 0 338 98 365 130 394 160 404 160 436 130 466 98 470 0'],
   [/top-3[0-3]/, '350 0 352 98 356 112 368 122 400 126 436 122 446 112 450 98 452 0'],
-  [/top-(7|20)\b/, '340 0 340 112 350 128 377 164 398 170 414 164 451 130 462 112 462 0'],
+  [/top-(7|20)\b|xxiii-(blue|orange|pink|skyblue|yellow)/, '340 0 340 112 350 128 377 164 398 170 414 164 451 130 462 112 462 0'],
   [/top-8\b/, '342 0 344 94 362 118 400 131 438 118 456 94 458 0'],
   [/raglan/, '338 0 342 92 356 118 376 136 400 142 426 136 446 118 458 92 462 0'],
   [/xxiii-(black|white)/, '332 0 335 78 352 98 376 107 400 110 430 107 456 96 475 78 478 0'],
@@ -61,9 +64,9 @@ function reach(w, h, inside) {
 }
 
 // A hem or a cuff is open, so the cloth is carried on a little below it. Then only the sides close.
-function carryOn(w, h, cloth) {
+function carryOn(w, h, cloth, from = 12) {
   const full = Uint8Array.from(cloth), low = (x, y) => { for (let q = -6; q <= 6; q += 1) if (cloth[(y + q) * w + x] && !cloth[(y + q + 1) * w + x]) return true; return false; };
-  for (let x = 12; x < w - 12; x += 1) for (let y = 12; y < h - 12; y += 1) {
+  for (let x = 12; x < w - 12; x += 1) for (let y = from; y < h - 12; y += 1) {
     if (!cloth[y * w + x] || cloth[(y + 1) * w + x] || cloth[(y + 4) * w + x]) continue;
     if (!(low(x - 12, y) || low(x + 12, y)) || !low(x - 6, y) && !low(x + 6, y)) continue;
     for (let q = 1; q <= 36 && y + q < h; q += 1) {
@@ -100,6 +103,50 @@ function folds(w, h, lower, seed) {
   return out;
 }
 
+// Trousers: one round body at the hips that parts into two legs, flat in front and fuller at the seat.
+function legs(line, W, w, h) {
+  const at = (x, y) => line[y * FINE * W + x], top = Math.ceil(CLIPS * (h - 1)) + 1, L = [], R = [], A = [], B = [];
+  const cross = (y, from, to, step) => { for (let x = from; x !== to; x += step) if (at(x, y) >= 0) { const p = at(x - step, y), q = at(x, y); return (x - step * (q / Math.max(1e-3, q - p))) / FINE; } return NaN; };
+  let split = 0;
+  for (let y = 0; y < h; y += 1) {
+    L[y] = cross(y, 1, W - 1, 1); R[y] = cross(y, W - 2, 0, -1); A[y] = B[y] = NaN; if (y < top || !(R[y] > L[y])) continue;
+    let low = 0, x = 0; for (let q = Math.round((L[y] * 0.68 + R[y] * 0.32) * FINE); q < (L[y] * 0.32 + R[y] * 0.68) * FINE; q += 1) if (at(q, y) < low) { low = at(q, y); x = q; }
+    if (!low) continue; let a = x, b = x; while (at(a, y) < 0) a -= 1; while (at(b, y) < 0) b += 1; A[y] = (a + at(a, y) / (at(a, y) - at(a + 1, y))) / FINE; B[y] = (b - at(b, y) / (at(b, y) - at(b - 1, y))) / FINE; if (!split) split = y;
+  }
+  const end = R.findLastIndex((v, y) => v > L[y]); split ||= Math.round(top + (end - top) * 0.4);
+  // Where the legs touch there is no gap to measure, so it is carried on from its neighbours.
+  const whole = list => { const ok = []; list.forEach((v, y) => { if (y >= top && !Number.isNaN(v)) ok.push(y); }); let k = 0; const out = list.map((_, y) => { while (k < ok.length - 1 && ok[k + 1] <= y) k += 1; const a = ok[k], b = ok[Math.min(ok.length - 1, k + 1)]; return !ok.length ? NaN : y <= a || a === b ? list[a] : list[a] + (list[b] - list[a]) * (y - a) / (b - a); }); return blur(Float32Array.from(out), 1, h, 1, 2); };
+  const [l, m] = [L, R].map(whole), middle = Float32Array.from(l, (v, y) => (v + m[y]) / 2), a = A.some(v => v > 0) ? whole(A) : middle, b = A.some(v => v > 0) ? whole(B) : middle;
+  const ease = (from, to, v) => { const t = Math.min(1, Math.max(0, (v - from) / (to - from))); return t * t * (3 - 2 * t); }, tall = end - top - 14, swell = new Float32Array(w * h), up = new Float32Array(w * h);
+  const oval = (x, from, to) => 1 - Math.abs((2 * x - from - to) / Math.max(4, to - from)) ** 2.3;
+  for (let y = 0; y < h; y += 1) { const k = ease(split - tall * 0.2, split + 1, y); for (let x = 0; x < w; x += 1) { const two = Math.max(oval(x, l[y], a[y]), oval(x, b[y], m[y])); swell[y * w + x] = Math.max(-1, oval(x, l[y], m[y]) * (1 - k) + two * k); } }
+  for (let i = 0; i < w * h; i += 1) up[i] = Math.sqrt(Math.max(0, swell[i]));
+  const side = back => {
+    const depth = blur(Float32Array.from({ length: h }, (_, y) => {
+      const s = (y - top) / tall, leg = Math.min(0.1, 0.44 * ((a[y] - l[y]) + (m[y] - b[y])) / 2 / COLS), hip = (split - top) / tall;
+      const seat = back ? 0.054 + 0.054 * ease(0, hip * 0.62, s) - 0.012 * ease(hip * 0.75, hip * 1.25, s) : 0.050 + 0.028 * ease(0, hip * 0.8, s);
+      return seat + (leg - seat) * ease(hip * 0.8, hip * 1.7, s);
+    }), 1, h, 4, 2), round = new Float32Array(w * h), ax = new Float32Array(w * h), ay = new Float32Array(w * h);
+    for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
+      const i = y * w + x; round[i] = swell[i] > 0 ? depth[y] * up[i] : Math.max(-0.08, swell[i] * 0.4); if (!x || !y || x > w - 2 || y > h - 2) continue;
+      ax[i] = depth[y] * (swell[i + 1] - swell[i - 1]) / 4 * COLS; ay[i] = ((depth[y + 1] - depth[y - 1]) / 2 * Math.max(0, swell[i]) + depth[y] * (swell[i + w] - swell[i - w]) / 4) * COLS;
+    }
+    return { round, ax: blur(ax, w, h, 1, 1), ay: blur(ay, w, h, 1, 1) };
+  };
+  // The middle of the gap, row by row, so a narrow one stays open too.
+  const gap = []; for (let y = split; y < h; y += 1) if (b[y] - a[y] > 1) gap.push(y * w + Math.round((a[y] + b[y]) / 2));
+  return { up, gap, front: side(false), back: side(true) };
+}
+// The cloth's own colour from top to bottom, without its print, for the sides that no photo shows.
+function plainOf(images) {
+  const c = document.createElement('canvas'); c.width = 80; c.height = 100; const g = c.getContext('2d', { willReadFrequently: true });
+  const all = images.map(image => { g.clearRect(0, 0, 80, 100); g.drawImage(image, 0, 0, 80, 100); return g.getImageData(0, 0, 80, 100).data; });
+  const mid = d => Array.from({ length: 100 }, (_, y) => { const seen = []; for (let q = y - 5; q <= y + 5; q += 1) for (let x = 0; x < 80; x += 1) { const i = (Math.min(95, Math.max(16, q)) * 80 + x) * 4; if (d[i + 3] > 250) seen.push([d[i], d[i + 1], d[i + 2]]); } seen.sort((a, b) => a[0] + a[1] + a[2] - b[0] - b[1] - b[2]); return seen[seen.length >> 1] || [128, 128, 128]; });
+  const [front, back] = all.map(mid), out = new Uint8Array(1200), soft = (rows, y, k) => { let v = 0; for (let q = -6; q <= 6; q += 1) v += rows[Math.min(99, Math.max(0, y + q))][k]; return v / 13; };
+  for (let y = 0; y < 100; y += 1) for (let x = 0; x < 3; x += 1) { const i = ((99 - y) * 3 + x) * 4; for (let k = 0; k < 3; k += 1) out[i + k] = soft(front, y, k) * (1 - x / 2) + soft(back, y, k) * x / 2; out[i + 3] = 255; }
+  const map = new THREE.DataTexture(out, 3, 100); map.minFilter = map.magFilter = THREE.LinearFilter; map.needsUpdate = true; return map;
+}
+
 // The shape of the piece at every point: round at the sides like a sleeve, flatter and fuller over the chest.
 function shape(image, neck, lower) {
   const w = COLS + 1, h = ROWS + 1, W = COLS * FINE + 1, H = ROWS * FINE + 1, c = document.createElement('canvas'); c.width = W; c.height = H;
@@ -110,9 +157,9 @@ function shape(image, neck, lower) {
   const inset = lower ? 0 : 9, left = (neck[0][0] + inset) / 800 * (W - 1), right = (neck.at(-1)[0] - inset) / 800 * (W - 1), hook = lower ? CLIPS : HOOK;
   for (let y = 0; y < hook * (H - 1); y += 1) cloth.fill(0, y * W, y * W + W);
   for (let x = Math.ceil(left); x <= right; x += 1) { let y = 0; while (y < H * 0.2 && !cloth[y * W + x]) y += 1; if (y < H * (lower ? CLIPS + 0.012 : 0.2)) for (let q = Math.max(0, y - 34); q < y; q += 1) cloth[q * W + x] = 1; }
-  // A slit left by cutting out the picture, like the one under an arm, is closed.
-  const wide = reach(W, H, cloth.map(v => 1 - v)).map(v => v > 5 ? 0 : 1), shut = reach(W, H, wide).map((v, i) => v > 5 || cloth[i] ? 1 : 0);
-  const full = carryOn(W, H, shut), within = reach(W, H, full), beyond = reach(W, H, full.map(v => 1 - v));
+  // A slit left by cutting out the picture, like the one under an arm, is closed. The space between two legs is real, so it stays.
+  const wide = lower ? null : reach(W, H, cloth.map(v => 1 - v)).map(v => v > 5 ? 0 : 1), shut = lower ? cloth : reach(W, H, wide).map((v, i) => v > 5 || cloth[i] ? 1 : 0);
+  const full = carryOn(W, H, shut, lower ? Math.floor(cloth.lastIndexOf(1) / W - H * 0.06) : 12), within = reach(W, H, full), beyond = reach(W, H, full.map(v => 1 - v));
   const line = blur(within.map((v, i) => (v - beyond[i]) / FINE - (v ? 0.25 : -0.25)), W, H, 2, 1), d = new Float32Array(n);
   for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) { d[y * w + x] = line[y * FINE * W + x * FINE]; alpha[y * w + x] = data[(y * FINE * W + x * FINE) * 4 + 3] / 255 * Math.min(1, Math.max(0, (y / (h - 1) - 0.03) / 0.05)); }
   // Half the width of whatever this point belongs to, so a narrow sleeve is as round as a wide one.
@@ -129,7 +176,13 @@ function shape(image, neck, lower) {
     // Points beside the outline are moved onto it, so the edge is a clean line and not steps.
     if (Math.abs(d[i]) < 0.8) { const k = Math.max(0.3, gx * gx + gy * gy); dx[i] = -d[i] * gx / k; dy[i] = -d[i] * gy / k; round[i] = 0; up[i] = 0; }
   }
-  return { round, body: blur(body, w, h, 4, 2), up, ax: blur(ax, w, h, 1, 1), ay: blur(ay, w, h, 1, 1), dx, dy, soft: blur(alpha, w, h, 4, 2), w, h };
+  const pair = lower && legs(line, W, w, h);
+  if (pair) {
+    for (let i = 0; i < n; i += 1) if (dx[i] || dy[i]) pair.up[i] = pair.front.round[i] = pair.back.round[i] = 0;
+    for (const i of pair.gap) { dx[i] = dy[i] = pair.up[i] = 0; pair.front.round[i] = pair.back.round[i] = -0.03; }
+    body.fill(0); up.set(pair.up);
+  }
+  return { pair, round, body: blur(body, w, h, 4, 2), up, ax: blur(ax, w, h, 1, 1), ay: blur(ay, w, h, 1, 1), dx, dy, soft: blur(alpha, w, h, 4, 2), w, h };
 }
 
 const vertexShader = `
@@ -138,7 +191,7 @@ const vertexShader = `
   void main() { vUv = uv; vDeep = position.z * side; vCrease = rim.w; vRim = rim.xyz; vN = normal; vBase = smoothNormal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const fragmentShader = `
   varying float vDeep; varying float vCrease; varying vec2 vUv; varying vec3 vN; varying vec3 vBase; varying vec3 vRim;
-  uniform sampler2D map, other, gap; uniform mat3 turn; uniform float side, lining, waist, flatness, grain, shine, sheen, res; uniform int weave; uniform bool inner; uniform float reachIn;
+  uniform sampler2D map, other, gap, plain; uniform float seam; uniform mat3 turn; uniform float side, lining, waist, flatness, grain, shine, sheen, res; uniform int weave; uniform bool inner; uniform float reachIn;
   float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
   float pores(vec2 p) { vec2 i = floor(p), f = fract(p); float a = 1.0, b = 1.0; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(x, y); float d = length(g + vec2(hash(i + g), hash(i + g + 7.7)) - f); if (d < a) { b = a; a = d; } else b = min(b, d); } return smoothstep(0.0, 0.34, b - a); }
@@ -160,22 +213,31 @@ const fragmentShader = `
     c *= 1.0 - smoothstep(0.35, 0.65, hole);
     // Round the side the shape itself is the edge, so front and back close without a gap.
     vec2 into = normalize(vRim.xy + 1e-5); float turned = vRim.z, shell = smoothstep(0.5, 0.7, turned) * lining * (1.0 - smoothstep(0.35, 0.65, hole)) * max(smoothstep(0.5, 0.8, textureLod(map, vUv + into * vec2(1.0, 0.8) * 0.014, 0.0).a), smoothstep(0.52, 0.66, textureLod(map, vUv, 4.0).a)) * smoothstep(0.32, 0.46, textureLod(map, vUv, 3.0).a);
-    if (max(c.a, shell) < mix(0.03, 0.3, lining) || vDeep < mix(-1.0, inner ? -0.001 : -0.0025, lining)) discard;
-    float solid = max(smoothstep(0.3, 0.7, c.a), shell); vec4 near4 = textureLod(map, vUv, 3.5); c = mix(c, vec4(mix(near4.rgb / max(near4.a, 0.05), c.rgb / max(c.a, 0.001), smoothstep(0.4, 0.9, c.a)) * solid, solid), lining);
-    if (inner) { vec4 in_ = textureLod(map, vUv, 4.5); vec3 dye = in_.rgb / max(in_.a, 0.05), m = normalize(turn * -normalize(vN)); float pale = smoothstep(0.2, 0.8, dot(dye, vec3(0.3, 0.5, 0.2))); gl_FragColor = vec4(dye * mix(0.5, 0.74, pale) * (0.72 + 0.3 * light(m)) * (0.96 + 0.08 * noise(vUv * min(500.0, res * 0.4))), 1.0) * c.a * lining; return; }
+    float firm = seam > 0.0 ? smoothstep(0.0, 0.06, lining) : lining; // the inside of a leg is cloth, never half see-through
+    // Trousers know their own shape, so round the leg it is the shape that says where there is cloth, down to the hem.
+    if (seam > 0.0) shell = firm * smoothstep(0.08, 0.2, turned) * step(waist, up) * step(-0.0005, vDeep) * max(smoothstep(0.4, 0.7, textureLod(map, vUv + vec2(sign(into.x) * (0.034 * smoothstep(0.0, 0.7, turned)), 0.0), 1.0).a), 1.0 - smoothstep(0.018, 0.03, up - waist));
+    if (max(c.a, shell) < mix(0.03, 0.3, firm) || vDeep < mix(-1.0, inner ? -0.001 : -0.0025, firm)) discard;
+    float solid = max(smoothstep(0.3, 0.7, c.a), shell); vec4 near4 = textureLod(map, vUv, 3.5); c = mix(c, vec4(mix(near4.rgb / max(near4.a, 0.05), c.rgb / max(c.a, 0.001), smoothstep(0.4, 0.9, c.a)) * solid, solid), firm);
+    if (inner) { vec4 in_ = textureLod(map, vUv, 4.5); vec3 dye = seam > 0.0 ? texture2D(plain, vec2(0.5, vUv.y)).rgb : in_.rgb / max(in_.a, 0.05), m = normalize(turn * -normalize(vN)); float pale = smoothstep(0.2, 0.8, dot(dye, vec3(0.3, 0.5, 0.2))); gl_FragColor = vec4(dye * mix(0.5, 0.74, pale) * (0.72 + 0.3 * light(m)) * (0.96 + 0.08 * noise(vUv * min(500.0, res * 0.4))), 1.0) * c.a * firm; return; }
     // Round the side a photo can only smear, and its rim still holds what was behind it. There the
     // colour comes from the cloth just inside, front and back meeting halfway, and the weave runs on round.
-    float round = smoothstep(0.45, 0.88, turned) * lining;
+    float round = (seam > 0.0 ? smoothstep(0.30, 0.60, turned) : smoothstep(0.45, 0.88, turned)) * lining;
     if (round > 0.0) {
       vec2 q = vUv + into * vec2(1.0, 0.8) * (0.012 + 0.010 * turned) * reachIn; vec4 a = textureLod(map, q, 2.0), b = textureLod(other, vec2(1.0 - q.x, q.y), 2.0);
       vec3 near = a.rgb / max(a.a, 0.05), far = b.a > 0.3 ? b.rgb / b.a : near; c.rgb = mix(c.rgb, mix(near, far, 0.5 * smoothstep(0.7, 1.0, turned)) * c.a, round);
+      if (seam > 0.0) c.rgb = mix(c.rgb, texture2D(plain, vec2(0.5 - side * 0.334 * (1.0 - smoothstep(0.55, 1.0, turned)), vUv.y)).rgb * c.a, round);
+    }
+    // The side seam: front and back sewn together, then stitched down twice on workwear.
+    if (seam > 0.0 && lining > 0.0) {
+      float z = vDeep, thin = max(0.0011, 0.9 / res), on = lining * smoothstep(0.55, 0.8, turned); c.rgb *= 1.0 - on * (0.34 * exp(-pow(z / thin, 2.0)) + 0.12 * exp(-pow(z / 0.005, 2.0)));
+      if (seam > 1.5 && side < 0.0) { float dash = smoothstep(0.25, 0.4, abs(fract(vUv.y * 150.0) - 0.5) * 2.0), at = exp(-pow((z - 0.0065) / thin, 2.0)) + exp(-pow((z - 0.0125) / thin, 2.0)); c.rgb = mix(c.rgb, mix(c.rgb * 0.72, c.rgb * 0.6 + 0.26 * c.a, 1.0 - smoothstep(0.25, 0.5, dot(c.rgb, vec3(0.33)))), on * at * dash * 0.7 * smoothstep(350.0, 700.0, res)); }
     }
     // Folds the camera already caught, read back from the photo.
     vec2 e = vec2(1.0, 0.8) * 0.007; vec2 wide = vec2(bright(vUv + vec2(e.x, 0), 3.0) - bright(vUv - vec2(e.x, 0), 3.0), bright(vUv + vec2(0, e.y), 3.0) - bright(vUv - vec2(0, e.y), 3.0));
     wide *= 1.0 - smoothstep(0.05, 0.13, length(wide)); // a print is not a fold
     vec2 slope = clamp(wide, -0.16, 0.16) * (1.0 - flatness) * 1.1 * (1.0 - smoothstep(0.3, 0.7, turned));
     // The weave is never finer than the screen can draw, so it stays cloth and never shimmers.
-    vec2 on = vUv * vec2(1.0, 1.25) - into * vDeep * turned, p = on * (weave == 3 ? min(560.0, res * 0.5) : min(weave == 1 ? 270.0 : 260.0, res * 0.2)); p += (vec2(noise(vUv * 26.0), noise(vUv * 26.0 + 9.0)) - 0.5) * 1.6;
+    vec2 on = vUv * vec2(1.0, 1.25) - (seam > 0.0 ? vec2(sign(into.x) * (0.1 - abs(vDeep)) * smoothstep(0.05, 0.4, turned), 0.0) : into * vDeep * turned), p = on * (weave == 3 ? min(560.0, res * 0.5) : min(weave == 1 ? 270.0 : 260.0, res * 0.2)); p += (vec2(noise(vUv * 26.0), noise(vUv * 26.0 + 9.0)) - 0.5) * 1.6;
     float clear = 1.0 - smoothstep(0.26, 0.5, max(length(dFdx(p)), length(dFdy(p))) * (weave == 3 ? 0.42 : 1.0)), h = thread(p), q = 0.22; if (weave == 3) clear *= clamp(res / 800.0, 0.3, 1.0); // big grain on a coarse screen looks cracked
     if (clear > 0.02) slope += vec2(thread(p + vec2(q, 0)) - h, thread(p + vec2(0, q)) - h) / q * 0.20 * grain * clear;
     vec3 n = normalize(vN), base = normalize(vBase); n = normalize(n - vec3(side * slope.x, slope.y, 0.0)); n = normalize(turn * n);
@@ -185,6 +247,7 @@ const fragmentShader = `
     // Creases hold shadow. So does cloth that has rolled away from you.
     float shut = 1.0 - 0.26 * smoothstep(0.1, 1.5, -vCrease) * (0.4 + 0.6 * flatness) * (1.0 - round); shut *= 1.0 - 0.16 * pow(1.0 - clamp(n.z, 0.0, 1.0), 2.0) * max(flatness, lining);
     float f = min(700.0, res * 0.42), yarn = (noise(on * vec2(f, f * 0.3)) + noise(on * vec2(f * 0.3, f)) - 1.0) * 0.06 + (noise(vUv * 9.0) - 0.5) * 0.05 * flatness; if (weave == 3) yarn *= 0.35; if (weave == 0) yarn *= 0.6;
+    if (seam > 0.0) yarn += round * ((noise(on * vec2(f * 0.6, f * 0.14)) - 0.5) * 0.7 + (noise(on * vec2(f * 0.9, f * 0.6)) - 0.5) * 0.7) * mix(0.10, seam > 1.5 ? 0.36 : 0.10, 1.0 - smoothstep(0.25, 0.5, dot(c.rgb, vec3(0.33))));
     float l = lit * shut * (1.0 + yarn + (h - 0.5) * 0.14 * clear * grain);
     l = min(l, 1.0) + max(l - 1.0, 0.0) * 0.7; l = 1.0 - (1.0 - l) * (1.0 - 0.52 * smoothstep(0.35, 0.95, dot(c.rgb, vec3(0.3, 0.5, 0.2)))); // light cloth lights its own folds
     vec3 col = c.rgb; float dark = 1.0 - smoothstep(0.0, 0.35, dot(col, vec3(0.33)));
@@ -205,7 +268,8 @@ function even(normal, w, h) {
 }
 const BLEND = { transparent: true, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
 const cloth3d = image => { const map = new THREE.Texture(image); map.colorSpace = THREE.NoColorSpace; map.premultiplyAlpha = true; map.anisotropy = 8; map.needsUpdate = true; return map; };
-function sheet(map, other, gap, field, side, cloth, lower) {
+function sheet(map, other, gap, whole, side, cloth, lower, dye) {
+  const field = whole.pair ? { ...whole, ...(side > 0 ? whole.pair.front : whole.pair.back) } : whole;
   // The back is the same body seen from behind, so both halves share one outline.
   const { w, h } = field, from = i => side > 0 ? i : i - i % w + w - 1 - i % w;
   const g = new THREE.PlaneGeometry(1, HALF * 2, COLS, ROWS), p = g.attributes.position, at = g.attributes.uv, f = folds(w, h, lower, side > 0 ? 3 : 8), rest = new Float32Array(w * h), rim = new Float32Array(w * h * 4);
@@ -221,7 +285,7 @@ function sheet(map, other, gap, field, side, cloth, lower) {
   g.setAttribute('normal', facing()); g.setAttribute('smoothNormal', plain); g.setAttribute('rim', new THREE.BufferAttribute(rim, 4));
   if (side < 0) { g.rotateY(Math.PI); for (let i = 0; i < plain.count; i += 1) plain.setXYZ(i, -plain.getX(i), plain.getY(i), -plain.getZ(i)); }
   // The inside is drawn first and never covers the outside.
-  return [THREE.BackSide, THREE.FrontSide].map(face => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { map: { value: map }, other: { value: other }, gap: { value: gap }, inner: { value: face === THREE.BackSide }, reachIn: { value: cloth.weave === 0 && cloth.shine > 0.1 ? 0.25 : 1 }, side: { value: side }, lining: { value: 0 }, res: { value: 600 }, waist: { value: lower ? CLIPS : HOOK }, turn: { value: new THREE.Matrix3() }, weave: { value: cloth.weave }, flatness: { value: cloth.flat }, grain: { value: cloth.grain }, shine: { value: cloth.shine }, sheen: { value: cloth.sheen } }, vertexShader, fragmentShader, side: face, depthWrite: face === THREE.FrontSide, ...BLEND })); m.renderOrder = face === THREE.FrontSide ? 2 : 0; return m; });
+  return [THREE.BackSide, THREE.FrontSide].map(face => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { map: { value: map }, other: { value: other }, plain: { value: dye }, seam: { value: !lower ? 0 : cloth.sewn ? 2 : 1 }, gap: { value: gap }, inner: { value: face === THREE.BackSide }, reachIn: { value: cloth.weave === 0 && cloth.shine > 0.1 ? 0.25 : 1 }, side: { value: side }, lining: { value: 0 }, res: { value: 600 }, waist: { value: lower ? CLIPS : HOOK }, turn: { value: new THREE.Matrix3() }, weave: { value: cloth.weave }, flatness: { value: cloth.flat }, grain: { value: cloth.grain }, shine: { value: cloth.shine }, sheen: { value: cloth.sheen } }, vertexShader, fragmentShader, side: face, depthWrite: face === THREE.FrontSide, ...BLEND })); m.renderOrder = face === THREE.FrontSide ? 2 : 0; return m; });
 }
 // A flat picture of a hook is gone when seen from the side, so there a real one takes its place.
 function hook() {
@@ -241,7 +305,7 @@ function shadow({ soft, w, h }) {
   g.putImageData(d, 0, 0); const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.NoColorSpace;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1, HALF * 2), new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0.2, depthWrite: false })); m.position.set(0.018, -0.026, -0.4); m.renderOrder = -1; return m;
 }
-const drop = o => { const u = o.material.uniforms; o.geometry.dispose(); [u?.map?.value, u?.gap?.value, o.material.map].forEach(map => map?.dispose()); o.material.dispose(); };
+const drop = o => { const u = o.material.uniforms; o.geometry.dispose(); [u?.map?.value, u?.gap?.value, u?.plain?.value, o.material.map].forEach(map => map?.dispose()); o.material.dispose(); };
 
 export class Hanger {
   constructor(onFace, onSpin) {
@@ -253,8 +317,8 @@ export class Hanger {
   async show(front, back) {
     const turn = this.turnId = (this.turnId || 0) + 1, [a, b] = await Promise.all([picture(front), picture(back)]);
     if (turn !== this.turnId || this.gone) return false;
-    this.clear(); const cloth = clothOf(front), lower = LOWER.test(front), neck = neckOf(front), f = shape(a, neck, lower), gap = opening(neck), A = cloth3d(a), B = cloth3d(b);
-    this.shade = shadow(f); this.scene.add(this.shade); this.piece.add(...sheet(A, B, gap, f, 1, cloth, lower), ...sheet(B, A, gap, f, -1, cloth, lower), inside(A, gap, lower), ...hook());
+    this.clear(); const cloth = clothOf(front), lower = this.lower = LOWER.test(front), neck = neckOf(front), f = shape(a, neck, lower), gap = opening(neck), A = cloth3d(a), B = cloth3d(b), plain = lower ? plainOf([a, b]) : null;
+    this.shade = shadow(f); this.scene.add(this.shade); this.piece.add(...sheet(A, B, gap, f, 1, cloth, lower, plain), ...sheet(B, A, gap, f, -1, cloth, lower, plain), inside(A, gap, lower), ...hook());
     this.stop(); this.yaw = 0; this.to = 0; this.speed = 0; this.pitch = 0; this.tip = 0; this.facing = false; this.draw(); return true;
   }
   clear() { [...this.piece.children].forEach(o => { this.piece.remove(o); drop(o); }); if (this.shade) { this.scene.remove(this.shade); drop(this.shade); this.shade = null; } }
@@ -283,7 +347,7 @@ export class Hanger {
   draw() {
     this.piece.rotation.set(this.pitch, this.yaw, 0); if (this.shade) this.shade.scale.x = Math.max(0.16, Math.abs(Math.cos(this.yaw)));
     // The inside of the cloth is only seen from an angle, never around the edge of the picture.
-    const open = THREE.MathUtils.smoothstep(1 - Math.abs(Math.cos(this.yaw)), 0.02, 0.10), side = THREE.MathUtils.smoothstep(Math.abs(Math.sin(this.yaw)), 0.95, 0.99); this.piece.updateMatrix(); this.piece.children.forEach(({ material: { uniforms: u } }) => { if (u.seen) { u.seen.value = side; return; } u.lining.value = open; if (!u.turn) return; u.turn.value.setFromMatrix4(this.piece.matrix); u.res.value = this.canvas.width / ROOM; });
+    const open = THREE.MathUtils.smoothstep(1 - Math.abs(Math.cos(this.yaw)) * (this.lower ? Math.cos(this.pitch * 1.5) : 1), this.lower ? 0.004 : 0.02, 0.10), side = THREE.MathUtils.smoothstep(Math.abs(Math.sin(this.yaw)), 0.95, 0.99); this.piece.updateMatrix(); this.piece.children.forEach(({ material: { uniforms: u } }) => { if (u.seen) { u.seen.value = side; return; } u.lining.value = open; if (!u.turn) return; u.turn.value.setFromMatrix4(this.piece.matrix); u.res.value = this.canvas.width / ROOM; });
     const back = Math.cos(this.yaw) < 0; if (back !== this.facing) { this.facing = back; this.onFace(back); }
     this.renderer.render(this.scene, this.camera);
   }

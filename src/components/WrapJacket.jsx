@@ -4,14 +4,12 @@ import { ArrowUpRight } from 'lucide-react';
 import { WRAP_JACKETS } from '../data/drop26';
 import { naira } from '../lib/price';
 
-const WALL = { orange: '#f1c9b0', black: '#d9d7d2', green: '#bdd0c3', wine: '#e2c1c8' };
-
 // The jacket in its four colours, front and back.
 export default function WrapJacket() {
   const [index, setIndex] = useState(0);
-  const jacket = WRAP_JACKETS[index], key = jacket.id.replace('jacket-wrap-', '');
+  const jacket = WRAP_JACKETS[index];
   return (
-    <section className="wrap" style={{ '--wall': WALL[key] }} aria-label="The Wrap Jacket">
+    <section className="wrap" aria-label="The Wrap Jacket">
       <div className="wrap-photos">
         {WRAP_JACKETS.map((j, i) => <figure key={j.id} className={i === index ? 'is-on' : ''} aria-hidden={i !== index}>
           <img className="wrap-back" src={j.images[1]} alt={i === index ? `The Wrap Jacket in ${j.colorName.toLowerCase()}, back` : ''} loading="lazy" />

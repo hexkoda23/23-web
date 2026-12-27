@@ -93,7 +93,7 @@ function SignUp() {
               <p className="text-xs uppercase tracking-[0.35em] text-gray-300">Create Account</p>
               <h2 className="text-3xl md:text-4xl font-bold tracking-tighter uppercase">Join 23</h2>
               <p className="text-xs leading-relaxed text-gray-300">
-                Create your account, choose your character, and dress them in Twenty3.
+                Get 15% off your first order. Then choose your character and dress them in Twenty3.
               </p>
             </div>
 

@@ -37,33 +37,33 @@
  },
  "top-xxiii-blue": {
   "front": "/avatar/top-xxiii-blue-f.webp",
-  "back": "/avatar/top-xxiii-blue-b.webp",
-  "color": "#2a67cf",
-  "sleeve": "#2c6ad1"
+  "back": null,
+  "color": "#1b3f8f",
+  "sleeve": "#1b3f8f"
  },
  "top-xxiii-orange": {
   "front": "/avatar/top-xxiii-orange-f.webp",
-  "back": "/avatar/top-xxiii-orange-b.webp",
-  "color": "#fd6804",
-  "sleeve": "#fe6805"
+  "back": null,
+  "color": "#cd541c",
+  "sleeve": "#cd541c"
  },
  "top-xxiii-pink": {
   "front": "/avatar/top-xxiii-pink-f.webp",
-  "back": "/avatar/top-xxiii-pink-b.webp",
-  "color": "#fc97c2",
-  "sleeve": "#fd9ac5"
+  "back": null,
+  "color": "#e8a0b7",
+  "sleeve": "#e8a0b7"
  },
  "top-xxiii-skyblue": {
   "front": "/avatar/top-xxiii-skyblue-f.webp",
-  "back": "/avatar/top-xxiii-skyblue-b.webp",
-  "color": "#edf0f3",
-  "sleeve": "#faf8f9"
+  "back": null,
+  "color": "#92bee0",
+  "sleeve": "#92bee0"
  },
  "top-xxiii-yellow": {
   "front": "/avatar/top-xxiii-yellow-f.webp",
-  "back": "/avatar/top-xxiii-yellow-b.webp",
-  "color": "#fdd322",
-  "sleeve": "#fdd525"
+  "back": null,
+  "color": "#e8b630",
+  "sleeve": "#e8b630"
  },
  "top-7": {
   "front": "/avatar/top-7-f.webp",

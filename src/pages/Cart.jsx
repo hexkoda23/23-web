@@ -5,10 +5,13 @@ import { useCart } from '../contexts/CartContext';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { freeDelivery, naira, FREE_DELIVERY_FROM } from '../lib/price';
+import { useBill } from '../lib/useBill';
+import { DiscountRow, GiftNote } from '../components/BillRows';
 
 export default function Cart() {
   const { cart, removeFromCart, updateQuantity, getCartTotal } = useCart();
   const { currentUser } = useAuth();
+  const bill = useBill();
   const navigate = useNavigate();
 
   const handleCheckout = () => {
@@ -112,16 +115,18 @@ export default function Cart() {
                   <span className="text-gray-600">Subtotal</span>
                   <span className="font-medium">₦{Number(getCartTotal()).toLocaleString('en-NG')}</span>
                 </div>
+                <DiscountRow bill={bill} />
                 <div className="flex justify-between gap-4">
                   <span className="text-gray-600">Delivery</span>
                   <span className="font-medium text-right">{freeDelivery(getCartTotal()) ? 'Free in Nigeria' : 'Confirmed after address'}</span>
                 </div>
                 {!freeDelivery(getCartTotal()) && <p className="text-xs text-gray-600">Free in Nigeria on orders of {naira(FREE_DELIVERY_FROM)} and above.</p>}
+                <GiftNote bill={bill} />
               </div>
 
               <div className="border-t border-gray-200 pt-4 mb-8 flex justify-between font-bold text-lg">
                 <span>Total</span>
-                <span>₦{Number(getCartTotal()).toLocaleString('en-NG')}</span>
+                <span>{naira(bill.total)}</span>
               </div>
 
               <button onClick={handleCheckout} className="w-full bg-black text-white py-4 text-sm font-bold uppercase tracking-widest hover:bg-gray-800 transition-colors flex items-center justify-center">

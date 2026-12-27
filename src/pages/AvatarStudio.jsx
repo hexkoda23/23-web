@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Camera, Download, Dices, Glasses, Maximize2, Move, Pause, Play, RotateCcw, RotateCw, ScanFace, Shirt, ShoppingBag, SlidersHorizontal, Smile, Undo2, Waves, X } from 'lucide-react';
+import { Camera, Download, Dices, Glasses, Maximize2, Move, Palette, Pause, Play, RotateCcw, RotateCw, ScanFace, Shirt, ShoppingBag, SlidersHorizontal, Smile, Undo2, Waves, X } from 'lucide-react';
 import { Stage, hairThumbs, shoeThumbs, faceCrop } from '../avatar/stage';
 import { RAIL, SHOES, EXTRAS, dress, wornProducts, wearProduct } from '../avatar/wardrobe';
 import * as O from '../avatar/options';
@@ -63,7 +63,7 @@ export default function AvatarStudio() {
   const [picking, setPicking] = useState(!asked || !saved || params.has('welcome'));
   const [tab, setTab] = useState('outfit');
   const [rack, setRack] = useState(() => (asked ? RACKS.find(([id]) => RAIL[id]?.some(w => w.id === wanted))?.[0] : null) || 'all');
-  const [view, setView] = useState('body'), [full, setFull] = useState(false), [spin, setSpin] = useState(false), [look, setLook] = useState(false), [busy, setBusy] = useState(false), [broken, setBroken] = useState(false);
+  const [view, setView] = useState('body'), [full, setFull] = useState(false), [paint, setPaint] = useState(false), [spin, setSpin] = useState(false), [look, setLook] = useState(false), [busy, setBusy] = useState(false), [broken, setBroken] = useState(false);
   const [thumbs, setThumbs] = useState({}), [shoePics, setShoePics] = useState({}), [canUndo, setCanUndo] = useState(false);
   const holder = useRef(null), stage = useRef(null), past = useRef([]), lastEdit = useRef(0), panel = useRef(null), looks = useRef({}), opener = useRef(null), closer = useRef(null);
 
@@ -76,7 +76,7 @@ export default function AvatarStudio() {
   useEffect(() => { let live = true; if (!saved) findCharacter(uid).then(found => { if (live && found) setSaved(whole(found)); }); return () => { live = false; }; }, [uid, saved]);
   // Several changes in one frame (a slider being dragged) are drawn once.
   useEffect(() => {
-    const id = requestAnimationFrame(() => stage.current?.show(picking ? [O.PLAYERS.ada, O.PLAYERS.tobi] : [cfg]));
+    const id = requestAnimationFrame(() => stage.current?.show(picking ? [O.PLAYERS.ada, O.PLAYERS.tobi] : [cfg], picking ? O.WHITE : undefined));
     return () => cancelAnimationFrame(id);
   }, [cfg, picking]);
   useEffect(() => { if (!picking) saveCharacter(uid, cfg); }, [cfg, picking, uid]);
@@ -153,7 +153,8 @@ export default function AvatarStudio() {
       else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
     } catch { /* closing the share sheet is not an error */ } finally { setBusy(false); }
   };
-  const scene = O.SCENES.find(s => s.id === (picking ? 'atelier' : cfg.scene)) || O.SCENES[0];
+  const backgrounds = <Swatches label="Background colour" list={O.BACKGROUNDS} value={cfg.scene} onPick={scene => set({ scene })} />;
+  const scene = O.sceneOf(picking ? O.WHITE : cfg.scene);
 
   return (
     <div className="av" style={{ '--s1': scene.stops[0], '--s2': scene.stops[1], '--s3': scene.stops[2], '--si': scene.ink }}>
@@ -180,7 +181,9 @@ export default function AvatarStudio() {
                 <button type="button" onClick={() => set(O.randomOutfit())} aria-label="Style me at random" title="Style me"><Dices size={18} strokeWidth={1.5} /></button>
                 <button type="button" onClick={() => setView(view === 'head' ? 'body' : 'head')} aria-pressed={view === 'head'} aria-label={view === 'head' ? 'Show the whole outfit' : 'Look closer at the face'} title="Face or full look"><ScanFace size={18} strokeWidth={1.5} /></button>
                 <button type="button" onClick={() => stage.current?.turn(Math.PI)} aria-label="Turn around" title="Turn around"><RotateCw size={18} strokeWidth={1.5} /></button>
+                <button type="button" onClick={() => setPaint(!paint)} aria-expanded={paint} aria-pressed={paint} aria-label="Background colour" title="Background colour"><Palette size={18} strokeWidth={1.5} /></button>
               </div>
+              {paint && <div className="av-paint"><p>Background <button type="button" onClick={() => setPaint(false)} aria-label="Close background colours"><X size={16} strokeWidth={1.5} /></button></p>{backgrounds}</div>}
               <button ref={opener} type="button" className="av-open" onClick={() => { setView('body'); setFull(true); }}><Maximize2 size={15} strokeWidth={1.6} /> Full view</button>
               {next && <Link className="av-next" to={next}>Done, continue</Link>}
               {(clothes.jacket || jacketAway) && <div className="av-zip">
@@ -253,7 +256,8 @@ export default function AvatarStudio() {
               </>}
               {tab === 'pose' && <>
                 <Group title="Pose"><Pills label="Pose" list={O.POSE_LIST} value={cfg.pose} onPick={pose => set({ pose })} /></Group>
-                <Group title="Backdrop"><div className="av-scenes" role="group" aria-label="Backdrop">{O.SCENES.map(s => <button key={s.id} type="button" aria-pressed={cfg.scene === s.id} onClick={() => set({ scene: s.id })}><i style={{ background: `linear-gradient(${s.stops.join(',')})` }} /><span>{s.name}</span></button>)}</div></Group>
+                <Group title="Background colour">{backgrounds}</Group>
+                <Group title="Film sets"><div className="av-scenes" role="group" aria-label="Film sets">{O.SCENES.map(s => <button key={s.id} type="button" aria-pressed={cfg.scene === s.id} onClick={() => set({ scene: s.id })}><i style={{ background: `linear-gradient(${(s.film.stops || s.stops).join(',')})` }} /><span>{s.name}</span></button>)}</div></Group>
                 <button type="button" className="btn btn--line av-save" onClick={save} disabled={busy}><Download size={15} strokeWidth={1.5} /> {busy ? 'Saving' : 'Save the picture'}</button>
                 <button type="button" className="av-again" onClick={() => { setPicking(true); setView('body'); }}>Start with someone new</button>
               </>}

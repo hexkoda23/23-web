@@ -1,26 +1,39 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { addDoc, collection, serverTimestamp } from "firebase/firestore";
 import { AlertTriangle, Truck } from "lucide-react";
 import PageTransition from "../components/PageTransition";
 import { useCart } from "../contexts/CartContext";
 import { useAuth } from "../contexts/AuthContext";
-import { db } from "../lib/firebase";
 import { track } from '../lib/analytics';
 import { freeDelivery, naira, FREE_DELIVERY_FROM } from '../lib/price';
+import { firstOrderUsed, useBill } from '../lib/useBill';
+import { FIRST_ORDER_OFF } from '../lib/offers';
+import { DiscountRow, GiftNote } from '../components/BillRows';
 
 const OPAY_ACCOUNT_NAME = "Adeleke Kehinde Boluwatife";
 const OPAY_ACCOUNT_NUMBER = "9034212617";
+
+// Opening WhatsApp can make a phone reload this page. The order just made for the same bag is then shown again, not lost.
+const PLACED = 'twenty3-placed-order';
+const bagKey = (user, cart) => JSON.stringify([user?.uid, ...cart.map(i => [i.id, i.size, i.quantity, i.price])]);
+const lastPlaced = key => { try { const saved = JSON.parse(sessionStorage.getItem(PLACED)); return saved?.key === key ? saved : null; } catch { return null; } };
 
 export default function Checkout() {
   const { cart, getCartTotal, clearCart } = useCart();
   const { currentUser } = useAuth();
   const navigate = useNavigate();
-  const [orderId, setOrderId] = useState("");
+  const [placed, setPlaced] = useState(() => lastPlaced(bagKey(currentUser, cart)));
+  const now = useBill();
+  // After the order is made, its amount no longer changes, even though the first order is now used.
+  const order = placed?.key === bagKey(currentUser, cart) ? placed : null;
+  const orderId = order?.id || '';
+  const bill = order ? { ...order.bill, first: order.bill.unchecked ? 'unknown' : order.bill.discount > 0 } : now;
   const [creating, setCreating] = useState(false);
   const [orderError, setOrderError] = useState('');
   const hasCart = cart.length > 0;
   const free = freeDelivery(getCartTotal());
+  // If the check itself fails, the order still goes through and the team looks at the discount before payment.
+  const checking = bill.first === 'checking';
   useEffect(() => {
     if (!hasCart) return;
     const timer = setTimeout(() => track('checkout_start'), 0);
@@ -28,11 +41,12 @@ export default function Checkout() {
   }, [hasCart]);
 
   const createOrder = async () => {
-    if (!currentUser || cart.length === 0) return;
+    if (!currentUser || cart.length === 0 || checking) return;
     setCreating(true);
     setOrderError('');
     try {
-      const docRef = await addDoc(collection(db, "orders"), {
+      const { placeOrder } = await import("../lib/account");
+      const id = await placeOrder({
         userId: currentUser.uid,
         email: currentUser.email?.toLowerCase() || "",
         items: cart.map(i => ({
@@ -44,11 +58,13 @@ export default function Checkout() {
           image: i.image || "",
           signature: i.customization?.profileId || "",
         })),
-        total: getCartTotal(),
+        total: bill.total,
         status: "awaiting_payment",
-        createdAt: serverTimestamp(),
       });
-      setOrderId(docRef.id);
+      const made = { key: bagKey(currentUser, cart), id, bill: { subtotal: bill.subtotal, discount: bill.discount, total: bill.total, gift: bill.gift, unchecked: bill.first === 'unknown' } };
+      setPlaced(made);
+      try { sessionStorage.setItem(PLACED, JSON.stringify(made)); } catch { /* The order is still on screen and in the account. */ }
+      firstOrderUsed(currentUser);
       track('order_created');
     } catch (e) {
       console.error("Failed to create order", e);
@@ -62,7 +78,7 @@ export default function Checkout() {
     track('whatsapp_click');
     const phoneIntl = "2348107869063";
     const text = encodeURIComponent(
-      `Hello, I have paid for Order ID: ${orderId}. Attaching receipt now.`
+      order?.bill.unchecked ? `Hello, I made Order ID: ${orderId}. The site could not check my ${FIRST_ORDER_OFF}% first-order discount. Please confirm the amount before I pay.` : `Hello, I have paid ${naira(bill.total)} for Order ID: ${orderId}${bill.discount ? ` (${FIRST_ORDER_OFF}% off my first order)` : ''}. Attaching receipt now.${bill.gift ? ' My order is above ₦500,000, so it comes with a free unreleased piece in my own style. My style is: ' : ''}`
     );
     window.open(`https://wa.me/${phoneIntl}?text=${text}`, "_blank");
   };
@@ -130,21 +146,24 @@ export default function Checkout() {
                     </div>
                   ))}
                 </div>
+                {bill.discount > 0 && <div className="flex justify-between gap-4 text-sm pt-4"><span>Subtotal</span><span>{naira(bill.subtotal)}</span></div>}
+                <div className="pt-4"><DiscountRow bill={bill} /></div>
                 <div className="flex justify-between gap-4 text-sm pt-4">
                   <span>Delivery</span>
                   <span className="text-right">{free ? "Free in Nigeria" : "Confirmed after address"}</span>
                 </div>
                 <div className="flex justify-between font-bold text-lg pt-4">
                   <span>Total</span>
-                  <span>₦{Number(getCartTotal()).toLocaleString("en-NG")}</span>
+                  <span>{naira(bill.total)}</span>
                 </div>
+                {bill.gift && <div className="pt-4"><GiftNote bill={bill} /></div>}
               </div>
 
               <div className="bg-gray-50 p-8">
                 <h2 className="text-lg font-bold uppercase tracking-widest mb-6">Payment Instructions</h2>
                 <div className="space-y-3 text-sm">
                   <p>1. Create your Order ID.</p>
-                  <p>2. Pay the total amount to the OPay account below.</p>
+                  <p>2. Pay {naira(bill.total)} to the OPay account below.</p>
                   <p>3. Send the payment receipt screenshot to WhatsApp 08107869063 with your Order ID.</p>
                   <p>4. Keep your phone reachable; we will confirm and follow up.</p>
                 </div>
@@ -177,7 +196,7 @@ export default function Checkout() {
                   ) : (
                     <button
                       onClick={createOrder}
-                      disabled={creating}
+                      disabled={creating || checking}
                       className="bg-black text-white px-8 py-4 text-sm font-bold uppercase tracking-widest hover:bg-gray-800 transition-colors disabled:bg-gray-400"
                     >
                       {creating ? "Creating..." : "Create Order ID"}

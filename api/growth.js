@@ -41,7 +41,7 @@ export default async function handler(req, res) {
         const o = d.data();
         return { id: d.id, email: String(o.email || '').slice(0, 200), total: Number(o.total) || 0,
           createdAt: milliseconds(o.createdAt), status: String(o.status || 'awaiting_payment'),
-          items: (Array.isArray(o.items) ? o.items : []).slice(0, 30).map(i => ({ name: String(i.name || ''), quantity: Number(i.quantity) || 0, size: String(i.size || ''), signature: String(i.signature || '').slice(0, 128) })) };
+          items: (Array.isArray(o.items) ? o.items : []).slice(0, 30).map(i => ({ name: String(i.name || ''), quantity: Number(i.quantity) || 0, price: Number(i.price) || 0, size: String(i.size || ''), signature: String(i.signature || '').slice(0, 128) })) };
       });
       const reviews = orderRows.length ? await db.getAll(...orderRows.map(o => db.collection('_growth_order_reviews').doc(o.id))) : [];
       return res.status(200).json({
