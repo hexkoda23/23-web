@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "prebuild": "node scripts/chat-site-text.mjs",
+    "prebuild": "node scripts/check-names.mjs && node scripts/chat-site-text.mjs",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",

@@ -9,6 +9,7 @@ import { PRODUCTS } from '../data/products';
 import GarmentMeasurements from '../components/GarmentMeasurements';
 import ColorwayPicker from '../components/ColorwayPicker';
 import { canWear } from '../avatar/wardrobe';
+import { priceLabel } from '../lib/price';
 
 // Slide-up animation variants
 const slideUp = {
