@@ -16,12 +16,15 @@ import * as QRCode from 'qrcode';
 import { SAMPLE_PROFILE } from '../../server/profile-model';
 
 
-// Phones show one portrait; from tablets up the second one sits beside it.
+// Phones show the black shirt portrait; from tablets up two photos sit side by side.
 function Hero() {
   return (
     <section className="hero">
       <div className="hero-photos">
-        <img src="/lookbook/web/JF-11.jpg" alt="A Twenty3 wearer in the red 23 polo, pointing at the camera" fetchPriority="high" />
+        <picture>
+          <source media="(max-width: 767px)" srcSet="/lookbook/web/6.jpg" />
+          <img src="/lookbook/web/JF-11.jpg" alt="A Twenty3 wearer in 23" fetchPriority="high" />
+        </picture>
         <div className="hero-cycle">
           <img src="/lookbook/web/6.jpg" alt="A Twenty3 wearer in the black 23 shirt with a scannable code" loading="lazy" />
           <img src="/lookbook/web/16.jpg" alt="A Twenty3 wearer in The Scarlet" loading="lazy" />

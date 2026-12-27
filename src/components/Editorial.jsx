@@ -6,16 +6,16 @@ import { priceLabel } from '../lib/price';
 
 const LINE = 'Your work, on your back.';
 
-const COVER = PRODUCTS.find(p => p.id === 'top-2');
+const COVER = PRODUCTS.find(p => p.id === 'top-7');
 
 // The magazine cover: the line runs behind one wearer.
 export function Cover() {
   return (
     <section className="cover" aria-label={LINE}>
       <div className="cover-line" aria-hidden="true"><div>{[0, 1, 2, 3].map(i => <span key={i}>{LINE}</span>)}</div></div>
-      <img src="/lookbook/cover-dreamer.webp" width="1350" height="1445" alt="A Twenty3 wearer in sunglasses leaning back in The Dreamer, a red candy-striped shirt with 23 at the hem and a code on the pocket" loading="lazy" />
-      <div className="cover-name"><h2>{COVER.name}</h2><p>Candy stripes, a boxy cut, and your code on the pocket.</p><b>{priceLabel(COVER)}</b></div>
-      <div className="cover-links"><Link to={`/product/${COVER.id}`} className="btn btn--ink">Shop {COVER.name}</Link><Link to="/lookbook" className="btn btn--line">See the lookbook</Link></div>
+      <img src="/lookbook/cover-pointing.webp" width="672" height="1048" alt="A Twenty3 wearer in a black durag and the red 23 polo, pointing at the camera" loading="lazy" />
+      <div className="cover-name"><h2>The 23 polo</h2><p>A crisp white collar and a boxy cut. Pick your colour.</p><b>{priceLabel(COVER)}</b></div>
+      <div className="cover-links"><Link to={`/product/${COVER.id}`} className="btn btn--ink">Shop the polo</Link><Link to="/lookbook" className="btn btn--line">See the lookbook</Link></div>
     </section>
   );
 }

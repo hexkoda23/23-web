@@ -5,14 +5,10 @@
 .pdp-soon a { text-decoration: underline; text-underline-offset: 3px; }
 
 /* ---- the rail ---- */
-.rack { position: relative; isolation: isolate; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto auto; height: min(calc(100svh - var(--header-height)), 940px); min-height: 680px; overflow: hidden; background: #fff; }
+.rack { position: relative; isolation: isolate; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; height: min(calc(100svh - var(--header-height)), 940px); min-height: 680px; overflow: hidden; background: #fff; }
 .rack-head { position: relative; z-index: 2; padding: clamp(28px, 4.4vh, 50px) var(--pad) 0; text-align: center; transition: opacity .4s; }
 .rack-head .eyebrow { color: var(--muted); }
 .rack-head h2 { margin: 6px 0 0; font-size: clamp(36px, 4.2vw, 62px); font-weight: 400; line-height: 1; }
-.rack-tabs { position: relative; z-index: 4; display: flex; justify-self: center; gap: 26px; max-width: 100vw; margin-top: 14px; padding: 0 var(--pad); overflow-x: auto; scrollbar-width: none; transition: opacity .3s; }
-.rack-tabs button { flex: none; min-height: 44px; padding: 0; border: 0; border-bottom: 1px solid transparent; background: none; font-size: 14px; color: var(--muted); transition: color .2s, border-color .2s; }
-.rack-tabs button:hover { color: var(--ink); }
-.rack-tabs button[aria-pressed='true'] { border-color: var(--ink); color: var(--ink); }
 .rack-stage { position: relative; z-index: 3; margin-top: clamp(12px, 2.4vh, 26px); perspective: 2600px; perspective-origin: 50% 40%; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 /* The bar runs behind every peg: 3.4% down each picture, whatever its size. */
 .rack-bar { position: absolute; top: calc(var(--w) * 1.25 * .034 - 3px); left: 0; right: 0; height: 6px; background: linear-gradient(#e9dfcd, #b49c74 34%, #8b7348 70%, #6f5a37); box-shadow: 0 16px 14px -4px rgb(60 48 32 / .15); }
@@ -223,7 +219,6 @@
   .av-paint { top: 12px; right: 66px; }
   .rack { height: calc(100svh - var(--header-height) - var(--tabbar)); min-height: 560px; max-height: 760px; }
   .rack-head { padding-top: 24px; }
-  .rack-tabs { justify-self: stretch; justify-content: space-between; gap: 14px; margin-top: 8px; }
   .rack-stage { margin-top: 10px; }
   .rack-foot { gap: 8px; padding: 4px 14px 74px; }
   .rack-name { flex: 1; } .rack-name strong { font-size: 21px; }
@@ -263,7 +258,7 @@
 
 /* ---- the landing page, alive ---- */
 /* The hero breathes; from tablets up its second photo changes. */
-.hero-photos > img, .hero-cycle img { animation: breathe 16s ease-in-out infinite alternate; }
+.hero-photos > picture img, .hero-cycle img { animation: breathe 16s ease-in-out infinite alternate; }
 @keyframes breathe { to { transform: scale(1.07); } }
 .hero-photos { overflow: hidden; isolation: isolate; } .hero-cycle { display: none; }
 
@@ -339,7 +334,7 @@
 /* The owner wants the movement whatever the Reduce Motion setting is. */
 @media (prefers-reduced-motion: reduce) {
   .rail-view { animation-duration: .4s !important; } .rail-view.is-leaving { transition-duration: .3s !important; } .rack-turn { transition-duration: .8s !important; }
-  .hero-photos > img { animation-duration: 16s !important; animation-iteration-count: infinite !important; }
+  .hero-photos > picture img { animation-duration: 16s !important; animation-iteration-count: infinite !important; }
   .hero-photos .hero-cycle img { animation-duration: 16s, 18s !important; animation-iteration-count: infinite !important; }
   .cover-line > div { animation-duration: 46s !important; animation-iteration-count: infinite !important; }
   .wall-track { animation-duration: 70s !important; animation-iteration-count: infinite !important; }

@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Move, Rotate3d, RotateCw } from 'lucide-react';
-import { RAIL } from '../avatar/wardrobe';
 import WEAR from '../data/wear.json';
-import { SCRIPT_CAPSULE, WRAP_JACKETS } from '../data/drop26';
+import { PRODUCTS } from '../data/products';
 import { priceLabel } from '../lib/price';
 import { Glide } from './railGlide';
 import RailView from './RailView';
@@ -12,21 +11,16 @@ import RailView from './RailView';
 // These began as flat drawings. Their still is taken from the 3D cloth, so they look the same on the rail as in the hand.
 const DRAWN = /^top-(7|8|20|xxiii-(blue|orange|pink|skyblue|yellow))$/;
 const hung = product => {
+  const id = product.id === 'top-xxiii-coll' ? 'top-xxiii-black' : product.id; // The Duality hangs as its black tee
   // Pieces whose back was never photographed get a plain one, and say so.
-  const photo = product.id === 'top-21' || (WEAR[product.id]?.back && (product.functionalCategory !== 'bottoms' || product.id === 'script-denim-charcoal') && !product.id.startsWith('top-21'));
-  return { product, front: `/wardrobe/rail/${product.id}.webp`, still: `/wardrobe/rail/${product.id}${DRAWN.test(product.id) ? '-s' : ''}.webp`, back: `/wardrobe/rail/${product.id}-b.webp`, plain: !photo };
+  const photo = id === 'top-21' || Boolean(WEAR[id]?.back);
+  return { product, front: `/wardrobe/rail/${id}.webp`, still: `/wardrobe/rail/${id}${DRAWN.test(id) ? '-s' : ''}.webp`, back: `/wardrobe/rail/${id}-b.webp`, plain: !photo };
 };
-const real = list => list.filter(w => !w.alias).map(w => hung(w.product));
-const RAILS = [
-  { id: 'drop', name: 'The drop', items: [...WRAP_JACKETS, ...SCRIPT_CAPSULE].map(hung) },
-  { id: 'jackets', name: 'Jackets', items: real(RAIL.jackets) },
-  { id: 'tops', name: 'Tops', items: real(RAIL.tops) },
-  { id: 'bottoms', name: 'Trousers', items: real(RAIL.bottoms) },
-  { id: 'sets', name: 'Sets', items: real(RAIL.sets.filter(s => s.upper.layer === 'outer')) },
-];
+// The owner chose these pieces and their order.
+const CHOSEN = ['jacket-wrap-orange', 'jacket-wrap-black', 'jacket-wrap-green', 'jacket-wrap-wine', 'top-raglan-green', 'top-raglan-black', 'top-raglan-red', 'top-xxiii-coll', 'top-21', 'top-30', 'top-20', 'top-3', 'top-25', 'top-8'];
+const items = CHOSEN.map(id => PRODUCTS.find(p => p.id === id)).filter(Boolean).map(hung), count = items.length;
 
 export default function HangingRail() {
-  const [tab, setTab] = useState('drop');
   const [active, setActive] = useState(0);
   const [open, setOpen] = useState(false);
   const [back, setBack] = useState(false);
@@ -36,7 +30,7 @@ export default function HangingRail() {
   const [room, setRoom] = useState({ width: 1000, height: 560 });
   const stage = useRef(null), drag = useRef(null), hanger = useRef(null), dragged = useRef(-1e4), slot = useRef(null), viewSlot = useRef(null);
   const glide = useRef(null), els = useRef(new Map()), space = useRef({}), opened = useRef(false), mouse = useRef([-1, -1]);
-  const items = RAILS.find(r => r.id === tab).items, item = items[active], product = item.product, count = items.length;
+  const item = items[active], product = item.product;
 
   useEffect(() => {
     const watch = new ResizeObserver(([entry]) => setRoom({ width: entry.contentRect.width, height: entry.contentRect.height }));
@@ -62,7 +56,7 @@ export default function HangingRail() {
   }, []);
   if (!glide.current) glide.current = new Glide({ onMove: lay, onFront: i => { if (!opened.current) { setActive(i); setBack(false); } }, onRest: setCalm });
   useLayoutEffect(() => { space.current = { piece, first, next, shown }; lay(); });
-  useLayoutEffect(() => { glide.current.reset(count); }, [tab, count]);
+  useLayoutEffect(() => { glide.current.reset(count); }, []);
   useEffect(() => { const g = glide.current; g.gone = false; return () => g.dispose(); }, []);
 
   // The 3D code is fetched when the rail is close. Without it, the piece still
@@ -93,11 +87,10 @@ export default function HangingRail() {
   useEffect(() => { if (open && solid === product.id) hanger.current?.spin('once'); }, [open, solid, product.id]);
 
   const go = index => { setActive(index); setBack(false); glide.current.goTo(index); };
-  const change = id => { setTab(id); setActive(0); setBack(false); };
   const pick = index => { opened.current = true; go(index); setOpen(true); };
   const shut = useCallback(() => { opened.current = false; setOpen(false); }, []);
   const spot = useCallback(() => els.current.get(active)?.getBoundingClientRect(), [active]);
-  const variants = useMemo(() => items.map((entry, index) => ({ ...entry, index })).filter(entry => product.variantGroup && entry.product.variantGroup === product.variantGroup && entry.product.swatch), [items, product]);
+  const variants = useMemo(() => items.map((entry, index) => ({ ...entry, index })).filter(entry => product.variantGroup && entry.product.variantGroup === product.variantGroup && entry.product.swatch), [product]);
   const turn = () => { if (solid === product.id) hanger.current.flip(); else setBack(!back); };
   const move = n => { hanger.current?.face(); glide.current.step(n); };
   const away = i => { const half = Math.floor(count / 2); return Math.abs(((i - active + half + count) % count) - half); };
@@ -153,7 +146,6 @@ export default function HangingRail() {
     <>
       <section className="rack" aria-label="The rail" onKeyDown={keys}>
         <div className="rack-head"><p className="eyebrow">The rail</p><h2>Take one <em>off the hanger.</em></h2></div>
-        <div className="rack-tabs" role="group" aria-label="Choose a rail">{RAILS.map(r => <button key={r.id} type="button" aria-pressed={tab === r.id} onClick={() => change(r.id)}>{r.name}</button>)}</div>
         <div ref={stage} className="rack-stage" style={{ '--w': `${piece}px` }} onPointerDown={down} onPointerMove={slide} onPointerUp={lift} onPointerCancel={lift} onLostPointerCapture={lost} onPointerLeave={() => { if (!drag.current) glide.current.slide(0); }}>
           <div className="rack-bar" aria-hidden="true" />
           {items.map((entry, i) => {
